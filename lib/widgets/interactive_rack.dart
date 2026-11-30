@@ -63,6 +63,8 @@ class _InteractiveRackState extends State<InteractiveRack> {
   @override
   Widget build(BuildContext context) {
     final products = widget.products;
+    final viewportWidth = MediaQuery.sizeOf(context).width;
+    final rackHeight = (viewportWidth * .82).clamp(286.0, 326.0);
     if (products.length < 2) return const SizedBox.shrink();
 
     return Column(
@@ -89,20 +91,12 @@ class _InteractiveRackState extends State<InteractiveRack> {
                   height: 1.12,
                 ),
               ),
-              const SizedBox(height: 8),
-              Text(
-                widget.ring ? 'SWIPE AROUND THE RING' : 'SWIPE TO BROWSE THE RAIL',
-                style: AppType.labelBadge(AppColors.subtext).copyWith(
-                  fontSize: 9,
-                  letterSpacing: 1.3,
-                ),
-              ),
             ],
           ),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 14),
         SizedBox(
-          height: 326,
+          height: rackHeight,
           child: PageView.builder(
             controller: _controller,
             itemCount: products.length,
