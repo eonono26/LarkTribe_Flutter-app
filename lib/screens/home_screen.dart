@@ -9,6 +9,7 @@ import '../widgets/common.dart';
 import '../widgets/product_card.dart';
 import '../widgets/product_row.dart';
 import '../widgets/video_showcase.dart';
+import '../widgets/interactive_rack.dart';
 import 'main_shell.dart';
 import 'product_list_screen.dart';
 
@@ -259,6 +260,27 @@ class _HomeScreenState extends State<HomeScreen> {
                                   ],
                                 ),
                               ),
+                            if (_newArrivals.length > 2) ...[
+                              const SizedBox(height: 28),
+                              InteractiveRack(
+                                products: _newArrivals.take(12).toList(),
+                                title: 'The rail',
+                                subtitle: 'Take one off. Turn it around.',
+                              ),
+                              const SizedBox(height: 24),
+                            ],
+                            if (_newArrivals.where((p) => p.ageGroups.any((g) => g.stage == 'baby' || g.stage == 'kids')).length > 3) ...[
+                              InteractiveRack(
+                                products: _newArrivals
+                                    .where((p) => p.ageGroups.any((g) => g.stage == 'baby' || g.stage == 'kids'))
+                                    .take(12)
+                                    .toList(),
+                                title: 'Babies & kids',
+                                subtitle: 'Spin the ring. Find the fit.',
+                                ring: true,
+                              ),
+                              const SizedBox(height: 24),
+                            ],
                             const SizedBox(height: 18),
                             SectionHeading(
                               eyebrow: 'New arrivals',
