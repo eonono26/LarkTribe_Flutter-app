@@ -750,6 +750,25 @@ class ApiService {
   // Checkout
   // ------------------------------------------------------------------
 
+  Future<Map<String, dynamic>> publicIntegrationsConfig() async {
+    final res = await _req('GET', '/integrations/public-config/');
+    return (_ok(res) as Map).cast<String, dynamic>();
+  }
+
+  Future<Map<String, dynamic>> locationPing(double lat, double lng) async {
+    final res = await _req('POST', '/integrations/location-ping/', body: {'lat': lat, 'lng': lng});
+    return (_ok(res) as Map).cast<String, dynamic>();
+  }
+
+  Future<Map<String, dynamic>> deliveryEstimate(double lat, double lng, double subtotal) async {
+    final res = await _req('GET', '/integrations/delivery-estimate/', query: {
+      'lat': '$lat',
+      'lng': '$lng',
+      'subtotal': '$subtotal',
+    });
+    return (_ok(res) as Map).cast<String, dynamic>();
+  }
+
   Future<Map<String, dynamic>> checkout({
     String? guestEmail,
     required String paymentMethod,
@@ -758,6 +777,8 @@ class ApiService {
     required String shippingAddress,
     required String shippingCity,
     String couponCode = '',
+    double? shippingLat,
+    double? shippingLng,
   }) async {
     final res = await _req('POST', '/orders/checkout/', body: {
       if (guestEmail != null && guestEmail.isNotEmpty) 'guest_email': guestEmail,
@@ -766,6 +787,8 @@ class ApiService {
       'shipping_phone': shippingPhone,
       'shipping_address': shippingAddress,
       'shipping_city': shippingCity,
+      if (shippingLat != null && shippingLng != null) 'shipping_lat': shippingLat,
+      if (shippingLat != null && shippingLng != null) 'shipping_lng': shippingLng,
       'coupon_code': couponCode,
     });
     if (res.statusCode != 201) {
