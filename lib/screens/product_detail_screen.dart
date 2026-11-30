@@ -15,6 +15,7 @@ import '../widgets/review_form.dart';
 import '../widgets/wishlist_button.dart';
 import 'main_shell.dart';
 import 'info/returns_screen.dart';
+import 'try_on_screen.dart';
 
 /// Garment details (Stitch screen 03).
 class ProductDetailScreen extends StatefulWidget {
@@ -819,6 +820,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 const SizedBox(height: 16),
                 Text(p.description, style: AppType.bodyMd(AppColors.inkSoft)),
               ],
+              const SizedBox(height: 14),
+              OutlinedButton.icon(
+                onPressed: () => Navigator.push(context, MaterialPageRoute(
+                  builder: (_) => TryOnScreen(productId: p.id, productName: p.name, color: _color),
+                )),
+                icon: const Icon(Icons.auto_awesome_outlined, size: 17),
+                label: const Text('TRY IT ON'),
+              ),
             ]),
           ),
           if (colors.isNotEmpty) ...[const SizedBox(height: 22), _colorway(p, colors)],
