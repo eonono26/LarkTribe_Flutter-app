@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../models/models.dart';
 import '../services/api_service.dart';
 import '../services/cart_provider.dart';
@@ -33,11 +35,16 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   List<SavedAddress> _saved = [];
   int? _selectedAddress;
   bool _placing = false;
+  bool _cardEnabled = false;
+  Position? _deliveryPosition;
+  double? _deliveryFee;
+  String? _locationNote;
   String? _error;
 
   @override
   void initState() {
     super.initState();
+    _loadPublicConfig();
     _prefill();
   }
 
@@ -71,6 +78,56 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       final defMethod = methods.where((m) => m.isDefault).toList();
       if (defMethod.isNotEmpty) _payment = defMethod.first.type;
     });
+  }
+
+  Future<void> _loadPublicConfig() async {
+    try {
+      final config = await ApiService.instance.publicIntegrationsConfig();
+      final payments = (config['payments'] as Map?)?.cast<String, dynamic>() ?? {};
+      final providers = payments['card_providers'];
+      final enabled = providers is List && providers.contains('stripe');
+      if (!mounted) return;
+      setState(() {
+        _cardEnabled = enabled;
+        if (!enabled && _payment == 'card') _payment = 'mpesa';
+      });
+    } catch (_) {
+      if (mounted) setState(() => _cardEnabled = false);
+    }
+  }
+
+  Future<void> _captureDeliveryLocation() async {
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        setState(() => _locationNote = 'Turn on location services or enter your address manually.');
+        return;
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
+        setState(() => _locationNote = 'Location permission was not granted. You can still enter your address.');
+        return;
+      }
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 12),
+        ),
+      );
+      final api = ApiService.instance;
+      final quote = await api.deliveryEstimate(position.latitude, position.longitude, context.read<CartProvider>().subtotal);
+      await api.locationPing(position.latitude, position.longitude);
+      if (!mounted) return;
+      setState(() {
+        _deliveryPosition = position;
+        _deliveryFee = (quote['fee'] as num?)?.toDouble();
+        _locationNote = 'Delivery estimate: ${quote['eta'] ?? 'to be confirmed'}';
+      });
+    } catch (_) {
+      if (mounted) setState(() => _locationNote = 'Could not estimate delivery from this location. Enter your address manually.');
+    }
   }
 
   void _useAddress(SavedAddress a) {
@@ -107,8 +164,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         shippingAddress: _address.text.trim(),
         shippingCity: _city.text.trim(),
         couponCode: widget.couponCode,
+        shippingLat: _deliveryPosition?.latitude,
+        shippingLng: _deliveryPosition?.longitude,
       );
       if (!mounted) return;
+      if (_payment == 'card') {
+        final payment = (order['payment'] as Map?)?.cast<String, dynamic>() ?? {};
+        final redirect = payment['redirect_url']?.toString() ?? '';
+        if (redirect.isEmpty || !await launchUrl(Uri.parse(redirect), mode: LaunchMode.externalApplication)) {
+          throw ApiException('Secure card checkout could not be opened. Please try again.');
+        }
+      }
       await context.read<CartProvider>().refresh();
       if (!mounted) return;
       final number = order['order_number']?.toString() ?? '';
@@ -178,10 +244,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         ]),
       );
 
-  Widget _paymentOption(String value, String title, String subtitle, IconData icon) {
+  Widget _paymentOption(String value, String title, String subtitle, IconData icon, {bool enabled = true}) {
     final selected = _payment == value;
     return GestureDetector(
-      onTap: () => setState(() => _payment = value),
+      onTap: enabled ? () => setState(() => _payment = value) : null,
       child: Container(
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.all(14),
@@ -189,7 +255,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           color: selected ? AppColors.ink : Colors.white,
           borderRadius: BorderRadius.circular(AppRadii.xs),
         ),
-        child: Row(children: [
+        child: Opacity(opacity: enabled ? 1 : .42, child: Row(children: [
           Icon(icon, size: 22, color: selected ? Colors.white : AppColors.ink),
           const SizedBox(width: 14),
           Expanded(
@@ -200,7 +266,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           ),
           Icon(selected ? Icons.radio_button_checked : Icons.radio_button_off,
               size: 20, color: selected ? AppColors.goldOnDark : AppColors.stone400),
-        ]),
+        ])),
       ),
     );
   }
@@ -210,7 +276,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final cart = context.watch<CartProvider>();
     final api = ApiService.instance;
     final member = api.isLoggedIn;
-    final t = CartTotals.compute(cart.subtotal, member: member, coupon: widget.couponDiscount);
+    final t = CartTotals.compute(cart.subtotal, member: member, coupon: widget.couponDiscount, shippingOverride: _deliveryFee);
 
     return Scaffold(
       backgroundColor: AppColors.paper,
@@ -277,6 +343,18 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               LabeledField(label: 'Phone', controller: _phone, keyboardType: TextInputType.phone, hint: '07XX XXX XXX'),
               LabeledField(label: 'Address', controller: _address, hint: 'Street, building, apartment'),
               LabeledField(label: 'City / town', controller: _city, capitalization: TextCapitalization.words),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  onPressed: _captureDeliveryLocation,
+                  icon: const Icon(Icons.my_location, size: 17),
+                  label: Text(_deliveryPosition == null ? 'Use my location' : 'Location saved'),
+                ),
+              ),
+              if (_locationNote != null) Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Align(alignment: Alignment.centerLeft, child: Text(_locationNote!, style: AppType.bodySm(AppColors.subtext))),
+              ),
             ]),
           ),
           _step(
@@ -284,7 +362,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             'Payment',
             Column(children: [
               _paymentOption('mpesa', 'M-Pesa', 'Pay with your phone via Daraja', Icons.phone_android),
-              _paymentOption('card', 'Card', 'Visa or Mastercard', Icons.credit_card),
+              _paymentOption('card', 'Card', _cardEnabled ? 'Secure Visa or Mastercard checkout' : 'Available when card payments are configured', Icons.credit_card, enabled: _cardEnabled),
               _paymentOption('cod', 'Cash on delivery', 'Pay the courier on arrival', Icons.payments_outlined),
             ]),
           ),
