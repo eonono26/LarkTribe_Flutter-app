@@ -3,6 +3,7 @@ import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/form_bits.dart';
+import '../widgets/google_auth_button.dart';
 
 /// Create account. Pops `true` once registered and signed in.
 class RegisterScreen extends StatefulWidget {
@@ -71,6 +72,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
           const SizedBox(height: 10),
           Text('Members save 5% on every order and can track deliveries live.',
               style: AppType.bodyLg(AppColors.inkSoft)),
+          const SizedBox(height: 20),
+          GoogleAuthButton(
+            onSuccess: () => Navigator.pop(context, true),
+            onError: (message) => setState(() => _error = message),
+          ),
           const SizedBox(height: 28),
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(child: LabeledField(label: 'First name', controller: _first, capitalization: TextCapitalization.words)),
