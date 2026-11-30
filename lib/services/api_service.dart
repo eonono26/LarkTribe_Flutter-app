@@ -757,6 +757,16 @@ class ApiService {
     return OrderDetail.fromJson(_ok(res, "Couldn't load this order.") as Map<String, dynamic>);
   }
 
+  Future<Map<String, dynamic>> verifyCardPayment(String orderNumber) async {
+    final res = await _req('POST', '/orders/$orderNumber/card/verify/');
+    return (_ok(res, "Couldn't verify this card payment.") as Map).cast<String, dynamic>();
+  }
+
+  Future<Map<String, dynamic>> continueCardPayment(String orderNumber) async {
+    final res = await _req('POST', '/orders/$orderNumber/pay/card/');
+    return (_ok(res, "Couldn't start card payment.") as Map).cast<String, dynamic>();
+  }
+
   Future<DeliveryTracking?> orderTracking(String orderNumber) async {
     try {
       final res = await _req('GET', '/delivery/orders/$orderNumber/tracking/');
