@@ -267,7 +267,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           style: AppType.bodySm(AppColors.subtext)),
                     ],
                     const SizedBox(height: 10),
-                    Text(formatKES(product.price), style: AppText.price(15)),
+                    Text(formatKES(product.price), style: AppType.price(15)),
                     const SizedBox(height: 14),
                     InkButton(
                       'Discover',
