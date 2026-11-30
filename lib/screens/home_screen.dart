@@ -263,7 +263,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             if (_newArrivals.length > 2) ...[
                               const SizedBox(height: 28),
                               InteractiveRack(
-                                products: _newArrivals.take(12).toList(),
+                                products: shown,
                                 title: 'The rail',
                                 subtitle: 'Take one off. Turn it around.',
                               ),
