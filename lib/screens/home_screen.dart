@@ -160,7 +160,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _circleCard() {
     final signedIn = ApiService.instance.isLoggedIn;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.pageGutter),
       child: Container(
         padding: const EdgeInsets.all(22),
         decoration: const BoxDecoration(
@@ -247,7 +247,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 : _fallbackHero(),
                             if (_departments.isNotEmpty)
                               Padding(
-                                padding: const EdgeInsets.fromLTRB(16, 18, 16, 8),
+                                padding: const EdgeInsets.fromLTRB(AppSpacing.pageGutter, 18, AppSpacing.pageGutter, 8),
                                 child: Wrap(
                                   spacing: 8,
                                   runSpacing: 8,
@@ -292,7 +292,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             const SizedBox(height: 16),
                             if (shown.isEmpty)
                               Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+                                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.pageGutter, vertical: 24),
                                 child: Text('Nothing here yet — check back soon.',
                                     style: AppType.bodyMd(AppColors.subtext)),
                               )
