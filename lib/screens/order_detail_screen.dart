@@ -118,6 +118,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with WidgetsBindi
     try {
       final response = await ApiService.instance.continueCardPayment(widget.orderNumber);
       final payment = (response['payment'] as Map?)?.cast<String, dynamic>() ?? {};
+      if (payment['status'] == 'paid') {
+        await _load();
+        if (mounted) setState(() => _cardMessage = 'Card payment has been received.');
+        return;
+      }
       final url = payment['redirect_url']?.toString() ?? '';
       if (url.isEmpty || !await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication)) {
         throw ApiException('Secure card checkout could not be opened. Please try again.');
