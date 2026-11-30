@@ -781,6 +781,21 @@ class ApiService {
   // Checkout
   // ------------------------------------------------------------------
 
+  Future<Map<String, dynamic>> sizeRecommendation({
+    required int productId,
+    double? heightCm,
+    double? chestCm,
+    double? ageMonths,
+  }) async {
+    final res = await _req('POST', '/ai/size-recommendation/', body: {
+      'product_id': productId,
+      if (heightCm != null) 'height_cm': heightCm,
+      if (chestCm != null) 'chest_cm': chestCm,
+      if (ageMonths != null) 'age_months': ageMonths,
+    });
+    return (_ok(res) as Map).cast<String, dynamic>();
+  }
+
   Future<Map<String, dynamic>> tryOnConfig() async {
     final res = await _req('GET', '/tryon/config/');
     return (_ok(res) as Map).cast<String, dynamic>();
