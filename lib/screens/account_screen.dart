@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:provider/provider.dart';
 import '../models/models.dart';
 import '../services/api_service.dart';
@@ -448,6 +449,21 @@ class _AccountScreenState extends State<AccountScreen> {
         ),
       ]);
 
+  Future<void> _openWhatsAppSupport() async {
+    try {
+      final config = await ApiService.instance.publicIntegrationsConfig();
+      final number = (config['whatsapp_number'] ?? '').toString().replaceAll(RegExp(r'\D'), '');
+      if (number.isEmpty) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('WhatsApp support is not configured yet.')));
+        return;
+      }
+      final message = Uri.encodeComponent('Hello LarkTribe, I need shopping assistance.');
+      await launchUrl(Uri.parse('https://wa.me/$number?text=$message'), mode: LaunchMode.externalApplication);
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open WhatsApp right now.')));
+    }
+  }
+
   List<Widget> _infoRows() => [
         _row(Icons.sell_outlined, 'Brands', 'Browse every brand', () => _go(const BrandsScreen())),
         _row(Icons.help_outline, 'Help centre', 'Orders, delivery and returns', () => _go(const HelpScreen())),
@@ -455,6 +471,7 @@ class _AccountScreenState extends State<AccountScreen> {
         _row(Icons.local_shipping_outlined, 'Delivery information', '', () => _go(const DeliveryScreen())),
         _row(Icons.assignment_return_outlined, 'Returns & refunds', '', () => _go(const ReturnsScreen())),
         _row(Icons.support_agent_outlined, 'Contact us', '', () => _go(const ContactScreen())),
+        _row(Icons.chat_bubble_outline, 'WhatsApp support', '', () => _openWhatsAppSupport()),
         _row(Icons.info_outline, 'About LarkTribe', '', () => _go(const AboutScreen())),
         _row(Icons.description_outlined, 'Terms of service', '', () => _go(const TermsScreen())),
         _row(Icons.lock_outline, 'Privacy policy', '', () => _go(const PrivacyScreen()), last: true),
