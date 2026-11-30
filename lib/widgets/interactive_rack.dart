@@ -64,7 +64,7 @@ class _InteractiveRackState extends State<InteractiveRack> {
   Widget build(BuildContext context) {
     final products = widget.products;
     final viewportWidth = MediaQuery.sizeOf(context).width;
-    final rackHeight = (viewportWidth * .82).clamp(286.0, 326.0);
+    final rackHeight = (viewportWidth * .82).clamp(286.0, 326.0).toDouble();
     if (products.length < 2) return const SizedBox.shrink();
 
     return Column(
