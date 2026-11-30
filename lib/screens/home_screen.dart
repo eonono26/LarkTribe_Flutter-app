@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import '../models/models.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
@@ -56,6 +57,10 @@ class _HomeScreenState extends State<HomeScreen> {
   List<ShowcaseVideoItem> _videos = [];
   List<Department> _departments = [];
   String? _dept; // selected department slug; null = all
+  List<ProductListItem> _nearbyProducts = [];
+  String? _nearbyCity;
+  String? _nearbyMessage;
+  bool _nearbyLoading = false;
 
   @override
   void initState() {
@@ -103,6 +108,44 @@ class _HomeScreenState extends State<HomeScreen> {
       _failed = failures.length >= 5;
       _loading = false;
     });
+  }
+
+  Future<void> _loadNearby() async {
+    setState(() {
+      _nearbyLoading = true;
+      _nearbyMessage = null;
+    });
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        throw Exception('Turn on location services to find nearby picks.');
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
+        throw Exception('Location was not shared. You can keep browsing the full collection.');
+      }
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.low,
+          timeLimit: Duration(seconds: 10),
+        ),
+      );
+      final api = ApiService.instance;
+      final place = await api.locationPing(position.latitude, position.longitude);
+      final products = await api.popularNear(lat: position.latitude, lng: position.longitude);
+      if (!mounted) return;
+      setState(() {
+        _nearbyProducts = products;
+        _nearbyCity = place['city']?.toString();
+        _nearbyMessage = products.isEmpty ? 'No local trends yet. Showing the latest collection instead.' : null;
+      });
+    } catch (e) {
+      if (mounted) setState(() => _nearbyMessage = e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _nearbyLoading = false);
+    }
   }
 
   void _openList(String title, {String? eyebrow, String? ordering, bool? onSale, String? departmentSlug}) {
@@ -351,8 +394,41 @@ class _HomeScreenState extends State<HomeScreen> {
                             if (_newArrivals.isNotEmpty) ...[
                               const SizedBox(height: 22),
                               _latestFeature(_newArrivals.first),
-                              const SizedBox(height: 28),
+                              const SizedBox(height: 20),
                             ],
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.pageGutter),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                      Text('AROUND YOU', style: AppType.labelBadge(AppColors.subtext)),
+                                      Text(_nearbyCity == null ? 'Popular nearby' : 'Popular in $_nearbyCity',
+                                          style: AppType.headlineSm(AppColors.ink)),
+                                    ]),
+                                  ),
+                                  TextButton.icon(
+                                    onPressed: _nearbyLoading ? null : _loadNearby,
+                                    icon: _nearbyLoading
+                                        ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+                                        : const Icon(Icons.my_location, size: 16),
+                                    label: Text(_nearbyLoading ? 'Finding' : 'Use my location'),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (_nearbyMessage != null)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.pageGutter, vertical: 6),
+                                child: Text(_nearbyMessage!, style: AppType.bodySm(AppColors.subtext)),
+                              ),
+                            if (_nearbyProducts.isNotEmpty)
+                              ProductRow(
+                                eyebrow: 'Near you',
+                                title: _nearbyCity == null ? 'Trending in your area' : 'Trending in $_nearbyCity',
+                                products: _nearbyProducts.take(10).toList(),
+                              ),
+                            const SizedBox(height: 22),
                             if (_newArrivals.length > 2) ...[
                               const SizedBox(height: 28),
                               InteractiveRack(
