@@ -82,6 +82,12 @@ class AppColors {
   }
 }
 
+class AppSpacing {
+  static const pageGutter = 16.0;
+  static const sectionGap = 24.0;
+  static const compactGap = 12.0;
+}
+
 class AppRadii {
   static const none = 0.0;
   static const xs = 4.0; // inputs, small buttons (Tailwind `rounded`)
