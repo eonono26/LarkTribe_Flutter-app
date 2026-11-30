@@ -786,10 +786,15 @@ class ApiService {
     return (_ok(res) as Map).cast<String, dynamic>();
   }
 
+  Future<Map<String, dynamic>> tryOnAvatar() async {
+    final res = await _req('GET', '/tryon/avatar/');
+    return (_ok(res) as Map).cast<String, dynamic>();
+  }
+
   Future<Map<String, dynamic>> tryOnCreate({
     required int productId,
-    required File selfie,
-    required File fullBody,
+    File? selfie,
+    File? fullBody,
     String color = '',
   }) async {
     final res = await _multipart('/tryon/', fields: {
@@ -797,8 +802,8 @@ class ApiService {
       'consent': 'true',
       if (color.isNotEmpty) 'color': color,
     }, files: {
-      'selfie': selfie,
-      'photo': fullBody,
+      if (selfie != null) 'selfie': selfie,
+      if (fullBody != null) 'photo': fullBody,
     });
     return (_ok(res, 'Could not start virtual try-on.') as Map).cast<String, dynamic>();
   }
