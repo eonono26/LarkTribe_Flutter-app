@@ -112,7 +112,7 @@ class _SizeAdvisorSheetState extends State<SizeAdvisorSheet> {
                         Text('RECOMMENDED SIZE', style: AppType.labelBadge(AppColors.subtext)),
                         const SizedBox(height: 4),
                         Text(recommended, style: AppType.headlineLg(AppColors.ink)),
-                        Text('Confidence: \${result['confidence'] ?? 'low'}', style: AppType.bodySm(AppColors.subtext)),
+                        Text('Confidence: ${result['confidence'] ?? 'low'}', style: AppType.bodySm(AppColors.subtext)),
                         if (result['in_stock'] == false)
                           Text('This size is currently unavailable.', style: AppType.bodySm(AppColors.error)),
                       ],
@@ -124,7 +124,7 @@ class _SizeAdvisorSheetState extends State<SizeAdvisorSheet> {
                       if (result['alternatives'] is List && (result['alternatives'] as List).isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.only(top: 8),
-                          child: Text('Alternatives: \${(result['alternatives'] as List).join(', ')}', style: AppType.bodySm(AppColors.subtext)),
+                          child: Text('Alternatives: ${(result['alternatives'] as List).join(', ')}', style: AppType.bodySm(AppColors.subtext)),
                         ),
                       if ((result['tip'] ?? '').toString().isNotEmpty)
                         Padding(
