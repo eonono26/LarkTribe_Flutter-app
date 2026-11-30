@@ -212,9 +212,7 @@ class _HomeScreenState extends State<HomeScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('01 — LATEST', style: AppType.labelBadge(AppColors.subtext)),
-                const SizedBox(height: 4),
-                Text('Just added', style: AppType.headlineLgMobile(AppColors.ink).copyWith(fontSize: 25)),
+                Text('01 — LATEST', style: AppType.headlineLgMobile(AppColors.ink).copyWith(fontSize: 25)),
               ]),
               TextButton(
                 onPressed: () => _openList('New Arrivals', eyebrow: 'Just landed', ordering: '-created_at'),
