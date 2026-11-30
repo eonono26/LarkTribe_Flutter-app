@@ -88,6 +88,7 @@ class _TryOnScreenState extends State<TryOnScreen> {
       final avatar = await api.tryOnAvatar();
       if (avatar['has_avatar'] == true && mounted) setState(() => _hasAvatar = true);
     } catch (_) {}
+    if (!mounted) return;
     setState(() {
       _working = true;
       _error = null;
