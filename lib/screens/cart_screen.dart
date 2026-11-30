@@ -83,7 +83,7 @@ class _CartScreenState extends State<CartScreen> {
   }
 
   Widget _panel({required Widget child, EdgeInsetsGeometry? padding, Color? color}) => Container(
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        margin: const EdgeInsets.fromLTRB(AppSpacing.pageGutter, 0, AppSpacing.pageGutter, 12),
         padding: padding ?? const EdgeInsets.all(16),
         decoration: BoxDecoration(
             color: color ?? Colors.white, borderRadius: BorderRadius.circular(AppRadii.sm)),
@@ -282,7 +282,7 @@ class _CartScreenState extends State<CartScreen> {
   }
 
   Widget _paymentStrip() => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.pageGutter, 4, AppSpacing.pageGutter, 16),
         child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(children: [
@@ -307,11 +307,11 @@ class _CartScreenState extends State<CartScreen> {
           ]),
         );
     return Container(
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      margin: const EdgeInsets.fromLTRB(AppSpacing.pageGutter, 0, AppSpacing.pageGutter, 12),
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(AppRadii.sm)),
       child: Column(children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.pageGutter, 16, AppSpacing.pageGutter, 8),
           child: Column(children: [
             Row(children: [
               Expanded(child: Text('SUMMARY OF ORDER', style: AppType.labelBadge(AppColors.ink))),
@@ -378,7 +378,7 @@ class _CartScreenState extends State<CartScreen> {
                         padding: const EdgeInsets.only(bottom: 24),
                         children: [
                           Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+                            padding: const EdgeInsets.fromLTRB(AppSpacing.pageGutter, 10, AppSpacing.pageGutter, 14),
                             child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                               Expanded(
                                 child: Text('YOUR SHOPPING BAG',
@@ -423,7 +423,7 @@ class _CartScreenState extends State<CartScreen> {
               border: Border(top: BorderSide(color: AppColors.hairline)),
             ),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+              padding: const EdgeInsets.fromLTRB(AppSpacing.pageGutter, 12, AppSpacing.pageGutter, 12),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Row(children: [
                   const Icon(Icons.verified_user_outlined, size: 16),
