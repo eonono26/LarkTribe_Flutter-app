@@ -240,7 +240,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       builder: (_) => SafeArea(
         child: ConstrainedBox(
           constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .8),
-          child: ListView(padding: const EdgeInsets.all(20), children: [
+          child: ListView(padding: const EdgeInsets.fromLTRB(AppSpacing.pageGutter, 16, AppSpacing.pageGutter, 16), children: [
             const Eyebrow('Size guide'),
             const SizedBox(height: 6),
             Text(g.name, style: AppType.headlineMd(AppColors.ink)),
@@ -540,7 +540,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     return Container(
       width: double.infinity,
       color: AppColors.surfaceLow,
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.pageGutter, 16, AppSpacing.pageGutter, 18),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(
@@ -563,7 +563,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   Widget _sizes(ProductDetail p, List<String> sizes) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.pageGutter, 22, AppSpacing.pageGutter, 0),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(child: Text('SELECT SIZE', style: AppType.labelBadge(AppColors.ink))),
@@ -653,7 +653,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   Widget _details(ProductDetail p) {
     final hasMaterial = p.materials.isNotEmpty || p.features.isNotEmpty || p.brand != null;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.pageGutter, 24, AppSpacing.pageGutter, 0),
       child: Column(children: [
         if (hasMaterial)
           _accordion(
@@ -787,7 +787,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         children: [
           _gallery(p),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.pageGutter, 22, AppSpacing.pageGutter, 0),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 Expanded(
@@ -842,7 +842,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         child: SafeArea(
           top: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.pageGutter, 12, AppSpacing.pageGutter, 12),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Material(
                 color: soldOut ? AppColors.surface : AppColors.ink,
@@ -915,7 +915,7 @@ class _AccordionState extends State<_Accordion> {
         ),
         if (_open)
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.pageGutter, 0, AppSpacing.pageGutter, 18),
             child: Align(alignment: Alignment.centerLeft, child: widget.child),
           ),
       ]),
