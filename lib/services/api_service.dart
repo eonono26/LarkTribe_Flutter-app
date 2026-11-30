@@ -543,6 +543,13 @@ class ApiService {
     return true;
   }
 
+  Future<bool> socialLogin(String provider, String idToken) async {
+    final res = await _req('POST', '/auth/social/', body: {'provider': provider, 'id_token': idToken});
+    if (res.statusCode != 200) return false;
+    await _storeTokens(_decode(res) as Map<String, dynamic>);
+    return true;
+  }
+
   Future<String?> requestPhoneOTP(String phone) async {
     final res = await _req('POST', '/auth/phone/request-otp/', body: {'phone': phone});
     if (res.statusCode != 200) return null;
