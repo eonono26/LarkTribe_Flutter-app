@@ -464,6 +464,17 @@ class _AccountScreenState extends State<AccountScreen> {
     }
   }
 
+  Future<void> _openSocial(String platform) async {
+    try {
+      final config = await ApiService.instance.publicIntegrationsConfig();
+      final social = (config['social'] as Map?)?.cast<String, dynamic>() ?? {};
+      final url = social[platform]?.toString() ?? '';
+      if (url.isNotEmpty) {
+        await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      }
+    } catch (_) {}
+  }
+
   List<Widget> _infoRows() => [
         _row(Icons.sell_outlined, 'Brands', 'Browse every brand', () => _go(const BrandsScreen())),
         _row(Icons.help_outline, 'Help centre', 'Orders, delivery and returns', () => _go(const HelpScreen())),
@@ -472,6 +483,9 @@ class _AccountScreenState extends State<AccountScreen> {
         _row(Icons.assignment_return_outlined, 'Returns & refunds', '', () => _go(const ReturnsScreen())),
         _row(Icons.support_agent_outlined, 'Contact us', '', () => _go(const ContactScreen())),
         _row(Icons.chat_bubble_outline, 'WhatsApp support', '', () => _openWhatsAppSupport()),
+        _row(Icons.camera_alt_outlined, 'Instagram', '', () => _openSocial('instagram')),
+        _row(Icons.facebook, 'Facebook', '', () => _openSocial('facebook')),
+        _row(Icons.music_note_outlined, 'TikTok', '', () => _openSocial('tiktok')),
         _row(Icons.info_outline, 'About LarkTribe', '', () => _go(const AboutScreen())),
         _row(Icons.description_outlined, 'Terms of service', '', () => _go(const TermsScreen())),
         _row(Icons.lock_outline, 'Privacy policy', '', () => _go(const PrivacyScreen()), last: true),
