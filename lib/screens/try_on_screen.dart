@@ -70,6 +70,7 @@ class _TryOnScreenState extends State<TryOnScreen> {
   Future<void> _createLook() async {
     if (!_consent || _selfie == null || _fullBody == null) return;
     final api = ApiService.instance;
+    try { await api.me(); } catch (_) {}
     if (!api.isLoggedIn) {
       final signedIn = await ensureSignedIn(context);
       if (!signedIn || !mounted) return;
