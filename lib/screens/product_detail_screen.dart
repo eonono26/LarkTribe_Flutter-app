@@ -16,6 +16,7 @@ import '../widgets/wishlist_button.dart';
 import 'main_shell.dart';
 import 'info/returns_screen.dart';
 import 'try_on_screen.dart';
+import '../widgets/size_advisor_sheet.dart';
 
 /// Garment details (Stitch screen 03).
 class ProductDetailScreen extends StatefulWidget {
@@ -231,6 +232,15 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   }
 
   // --------------------------------------------------------------- views
+
+  void _openSizeAdvisor(ProductDetail p) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      builder: (_) => SizeAdvisorSheet(productId: p.id),
+    );
+  }
 
   void _openSizeGuide(ProductDetail p) {
     final g = p.sizeGuide;
@@ -568,17 +578,17 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(child: Text('SELECT SIZE', style: AppType.labelBadge(AppColors.ink))),
-          if (p.sizeGuide != null)
-            GestureDetector(
-              onTap: () => _openSizeGuide(p),
-              child: Row(children: [
-                const Icon(Icons.straighten, size: 14, color: AppColors.goldDeep),
-                const SizedBox(width: 4),
-                Text('SIZE GUIDE',
-                    style: AppType.labelBadge(AppColors.goldDeep)
-                        .copyWith(decoration: TextDecoration.underline)),
-              ]),
+          if (p.sizeGuide != null) ...[
+            TextButton(
+              onPressed: () => _openSizeGuide(p),
+              child: Text('SIZE GUIDE', style: AppType.labelBadge(AppColors.goldDeep)),
             ),
+            TextButton.icon(
+              onPressed: () => _openSizeAdvisor(p),
+              icon: const Icon(Icons.auto_awesome_outlined, size: 14),
+              label: Text('FIND MY SIZE', style: AppType.labelBadge(AppColors.ink)),
+            ),
+          ],
         ]),
         const SizedBox(height: 12),
         Wrap(spacing: 8, runSpacing: 8, children: [
