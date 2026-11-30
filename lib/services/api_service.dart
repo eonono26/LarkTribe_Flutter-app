@@ -44,8 +44,8 @@ class CartTotals {
 
   const CartTotals._(this.subtotal, this.shipping, this.member, this.coupon, this.total);
 
-  factory CartTotals.compute(double subtotal, {required bool member, double coupon = 0}) {
-    final shipping = subtotal <= 0 ? 0.0 : StoreRules.shippingFor(subtotal);
+  factory CartTotals.compute(double subtotal, {required bool member, double coupon = 0, double? shippingOverride}) {
+    final shipping = shippingOverride ?? (subtotal <= 0 ? 0.0 : StoreRules.shippingFor(subtotal));
     final m = member ? subtotal * StoreRules.memberDiscountRate : 0.0;
     final total = (subtotal - coupon - m + shipping).clamp(0, double.infinity).toDouble();
     return CartTotals._(subtotal, shipping, m, coupon, total);
