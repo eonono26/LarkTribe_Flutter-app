@@ -471,6 +471,8 @@ class _AccountScreenState extends State<AccountScreen> {
       final url = social[platform]?.toString() ?? '';
       if (url.isNotEmpty) {
         await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$platform is not configured yet.')));
       }
     } catch (_) {}
   }
