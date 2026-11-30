@@ -28,21 +28,25 @@ class OrderDetailScreen extends StatefulWidget {
   State<OrderDetailScreen> createState() => _OrderDetailScreenState();
 }
 
-class _OrderDetailScreenState extends State<OrderDetailScreen> {
+class _OrderDetailScreenState extends State<OrderDetailScreen> with WidgetsBindingObserver {
   OrderDetail? _order;
   DeliveryTracking? _tracking;
   bool _loading = true;
   bool _error = false;
+  bool _cardBusy = false;
+  String? _cardMessage;
   Timer? _poll;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _load();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _poll?.cancel();
     super.dispose();
   }
@@ -59,6 +63,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         _error = false;
       });
       _startPolling();
+      if (order.status == 'pending_payment' && order.paymentMethod == 'card') {
+        _verifyCard(silent: true);
+      }
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -78,6 +85,49 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       setState(() => _tracking = t ?? _tracking);
       if (t?.isLive != true) _poll?.cancel();
     });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        _order?.status == 'pending_payment' &&
+        _order?.paymentMethod == 'card') {
+      _verifyCard(silent: true);
+    }
+  }
+
+  Future<void> _verifyCard({bool silent = false}) async {
+    if (_cardBusy) return;
+    if (mounted) setState(() => _cardBusy = true);
+    try {
+      final result = await ApiService.instance.verifyCardPayment(widget.orderNumber);
+      if (!mounted) return;
+      final paid = result['payment_status'] == 'paid' || result['order_status'] != 'pending_payment';
+      setState(() => _cardMessage = result['message']?.toString());
+      if (paid) await _load();
+    } catch (_) {
+      if (mounted && !silent) setState(() => _cardMessage = 'Payment confirmation is still pending.');
+    } finally {
+      if (mounted) setState(() => _cardBusy = false);
+    }
+  }
+
+  Future<void> _continueCardPayment() async {
+    if (_cardBusy) return;
+    setState(() { _cardBusy = true; _cardMessage = null; });
+    try {
+      final response = await ApiService.instance.continueCardPayment(widget.orderNumber);
+      final payment = (response['payment'] as Map?)?.cast<String, dynamic>() ?? {};
+      final url = payment['redirect_url']?.toString() ?? '';
+      if (url.isEmpty || !await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication)) {
+        throw ApiException('Secure card checkout could not be opened. Please try again.');
+      }
+      if (mounted) setState(() => _cardMessage = 'Complete payment in your browser, then return here to check its status.');
+    } catch (e) {
+      if (mounted) setState(() => _cardMessage = e is ApiException ? e.message : 'Could not start card payment.');
+    } finally {
+      if (mounted) setState(() => _cardBusy = false);
+    }
   }
 
   // --------------------------------------------------------------- steps
@@ -444,6 +494,24 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 ]),
               ]),
             ),
+            if (o.status == 'pending_payment' && o.paymentMethod == 'card')
+              Panel(
+                padding: const EdgeInsets.all(16),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Card payment pending', style: AppType.bodyMd(AppColors.ink).copyWith(fontWeight: FontWeight.w600)),
+                  if (_cardMessage != null) ...[
+                    const SizedBox(height: 6),
+                    Text(_cardMessage!, style: AppType.bodySm(AppColors.inkSoft)),
+                  ],
+                  const SizedBox(height: 12),
+                  InkButton('Continue card payment', loading: _cardBusy, onPressed: _continueCardPayment),
+                  TextButton.icon(
+                    onPressed: _cardBusy ? null : () => _verifyCard(),
+                    icon: const Icon(Icons.refresh, size: 16),
+                    label: const Text('Check payment status'),
+                  ),
+                ]),
+              ),
             Panel(
               padding: const EdgeInsets.all(18),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
