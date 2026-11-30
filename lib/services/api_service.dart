@@ -813,6 +813,16 @@ class ApiService {
     return (_ok(res) as Map).cast<String, dynamic>();
   }
 
+  Future<List<ProductListItem>> popularNear({double? lat, double? lng, String? city}) async {
+    final query = <String, String>{
+      if (city != null && city.isNotEmpty) 'city': city,
+      if (city == null && lat != null && lng != null) 'lat': '$lat',
+      if (city == null && lat != null && lng != null) 'lng': '$lng',
+    };
+    final res = await _req('GET', '/integrations/popular-near/', query: query);
+    return _mapList(_ok(res), ProductListItem.fromJson);
+  }
+
   Future<Map<String, dynamic>> publicIntegrationsConfig() async {
     final res = await _req('GET', '/integrations/public-config/');
     return (_ok(res) as Map).cast<String, dynamic>();
