@@ -36,6 +36,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   int? _selectedAddress;
   bool _placing = false;
   bool _cardEnabled = false;
+  bool _whatsappUpdates = false;
   Position? _deliveryPosition;
   double? _deliveryFee;
   String? _locationNote;
@@ -166,6 +167,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         couponCode: widget.couponCode,
         shippingLat: _deliveryPosition?.latitude,
         shippingLng: _deliveryPosition?.longitude,
+        whatsappUpdatesOptIn: _whatsappUpdates,
       );
       if (!mounted) return;
       if (_payment == 'card') {
@@ -341,6 +343,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               ],
               LabeledField(label: 'Full name', controller: _name, capitalization: TextCapitalization.words),
               LabeledField(label: 'Phone', controller: _phone, keyboardType: TextInputType.phone, hint: '07XX XXX XXX'),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _whatsappUpdates,
+                onChanged: (value) => setState(() => _whatsappUpdates = value == true),
+                controlAffinity: ListTileControlAffinity.leading,
+                title: Text('Send my order updates on WhatsApp.', style: AppType.bodySm(AppColors.inkSoft)),
+              ),
               LabeledField(label: 'Address', controller: _address, hint: 'Street, building, apartment'),
               LabeledField(label: 'City / town', controller: _city, capitalization: TextCapitalization.words),
               Align(
