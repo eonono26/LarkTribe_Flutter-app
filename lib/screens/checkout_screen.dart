@@ -76,7 +76,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         _useAddress(addresses.first);
       }
       final defMethod = methods.where((m) => m.isDefault).toList();
-      if (defMethod.isNotEmpty) _payment = defMethod.first.type;
+      if (defMethod.isNotEmpty && (defMethod.first.type != 'card' || _cardEnabled)) _payment = defMethod.first.type;
     });
   }
 
