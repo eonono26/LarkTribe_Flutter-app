@@ -28,6 +28,7 @@ class InteractiveRack extends StatefulWidget {
 class _InteractiveRackState extends State<InteractiveRack> {
   late final PageController _controller;
   int _active = 0;
+  final Set<int> _flipped = <int>{};
 
   @override
   void initState() {
@@ -121,18 +122,31 @@ class _InteractiveRackState extends State<InteractiveRack> {
                           children: [
                             Container(
                               color: const Color(0xFFF1EEE8),
-                              child: NetImage(product.imageUrl, fit: BoxFit.contain),
+                              child: NetImage(
+                                _flipped.contains(index) && product.backImageUrl != null
+                                    ? product.backImageUrl
+                                    : product.imageUrl,
+                                fit: BoxFit.contain,
+                              ),
                             ),
                             if (product.backImageUrl != null)
                               Positioned(
                                 right: 8,
                                 bottom: 8,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                                  color: Colors.white.withOpacity(.92),
-                                  child: Text(
-                                    'FRONT / BACK IN DETAILS',
-                                    style: AppType.labelBadge(AppColors.ink).copyWith(fontSize: 7),
+                                child: Material(
+                                  color: Colors.white.withOpacity(.94),
+                                  shape: const CircleBorder(),
+                                  child: IconButton(
+                                    tooltip: _flipped.contains(index) ? 'Show front view' : 'Turn to back view',
+                                    visualDensity: VisualDensity.compact,
+                                    onPressed: () => setState(() {
+                                      if (_flipped.contains(index)) {
+                                        _flipped.remove(index);
+                                      } else {
+                                        _flipped.add(index);
+                                      }
+                                    }),
+                                    icon: const Icon(Icons.flip_camera_android_rounded, size: 18),
                                   ),
                                 ),
                               ),
