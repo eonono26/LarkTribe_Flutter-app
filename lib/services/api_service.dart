@@ -872,12 +872,14 @@ class ApiService {
     String couponCode = '',
     double? shippingLat,
     double? shippingLng,
+    bool whatsappUpdatesOptIn = false,
   }) async {
     final res = await _req('POST', '/orders/checkout/', body: {
       if (guestEmail != null && guestEmail.isNotEmpty) 'guest_email': guestEmail,
       'payment_method': paymentMethod,
       'shipping_name': shippingName,
       'shipping_phone': shippingPhone,
+      'whatsapp_updates_opt_in': whatsappUpdatesOptIn,
       'shipping_address': shippingAddress,
       'shipping_city': shippingCity,
       if (shippingLat != null && shippingLng != null) 'shipping_lat': shippingLat,
