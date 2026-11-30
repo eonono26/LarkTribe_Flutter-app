@@ -44,7 +44,7 @@ class _InteractiveRackState extends State<InteractiveRack> {
 
   void _move(int direction) {
     if (!_controller.hasClients || widget.products.isEmpty) return;
-    final next = (_active + direction).clamp(0, widget.products.length - 1);
+    final next = (_active + direction).clamp(0, widget.products.length - 1).toInt();
     _controller.animateToPage(
       next,
       duration: const Duration(milliseconds: 420),
