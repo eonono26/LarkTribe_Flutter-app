@@ -311,7 +311,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
         child: InkWell(
           customBorder: const StadiumBorder(),
           onTap: onTap,
-          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11), child: child),
+          child: Padding(padding: const EdgeInsets.symmetric(horizontal: AppSpacing.pageGutter, vertical: 11), child: child),
         ),
       );
 
@@ -363,7 +363,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
                       padding: const EdgeInsets.only(bottom: 120),
                       children: [
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
+                          padding: const EdgeInsets.fromLTRB(AppSpacing.pageGutter, 22, AppSpacing.pageGutter, 0),
                           child: Row(children: [
                             Expanded(
                               child: Text(
@@ -378,12 +378,12 @@ class _ProductListScreenState extends State<ProductListScreen> {
                           ]),
                         ),
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                          padding: const EdgeInsets.fromLTRB(AppSpacing.pageGutter, 8, AppSpacing.pageGutter, 16),
                           child: Text(widget.title, style: AppType.headlineLg(AppColors.ink)),
                         ),
                         if (!_dedicated) ...[
                           Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.pageGutter),
                             child: Wrap(
                               spacing: 8,
                               runSpacing: 8,
@@ -429,7 +429,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
                           ),
                           if (chips.isNotEmpty)
                             Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                              padding: const EdgeInsets.fromLTRB(AppSpacing.pageGutter, 12, AppSpacing.pageGutter, 0),
                               child: Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
                                 ...chips,
                                 GestureDetector(
@@ -459,7 +459,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
                           const Padding(padding: EdgeInsets.all(24), child: LarkLoading())
                         else if (_hasMore && _items.isNotEmpty)
                           Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 28, 16, 0),
+                            padding: const EdgeInsets.fromLTRB(AppSpacing.pageGutter, 28, AppSpacing.pageGutter, 0),
                             child: InkButton(
                               'Load more',
                               variant: InkVariant.outline,
@@ -469,7 +469,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
                           ),
                         const SizedBox(height: 16),
                         Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.pageGutter),
                           child: Container(
                             padding: const EdgeInsets.all(24),
                             color: AppColors.surfaceLow,
