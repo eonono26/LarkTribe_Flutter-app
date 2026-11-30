@@ -172,7 +172,10 @@ class ProductImage {
   final String color;
   final String alt;
 
-  const ProductImage({required this.url, this.color = '', this.alt = ''});
+  /// 'front' | 'back' | 'side' | 'detail' | 'other' ('' when unknown).
+  final String view;
+
+  const ProductImage({required this.url, this.color = '', this.alt = '', this.view = ''});
 }
 
 class ProductListItem {
@@ -200,6 +203,11 @@ class ProductListItem {
   final Map<String, String> colorImages;
   final String gender; // 'boys' | 'girls' | 'unisex'
   final DateTime? createdAt;
+  final DateTime? updatedAt;
+
+  /// Generated 3D assets from the backend. Empty until a model exists.
+  final String modelGlbUrl;
+  final String modelUsdzUrl;
 
   ProductListItem({
     required this.id,
@@ -226,11 +234,16 @@ class ProductListItem {
     this.colorImages = const {},
     this.gender = '',
     this.createdAt,
+    this.updatedAt,
+    this.modelGlbUrl = '',
+    this.modelUsdzUrl = '',
   });
 
   bool get onSale =>
       compareAtPrice != null &&
       (double.tryParse(compareAtPrice!) ?? 0) > (double.tryParse(price) ?? 0);
+
+  bool get has3d => modelGlbUrl.isNotEmpty;
 
   bool get inStock => stock > 0;
 
@@ -274,6 +287,9 @@ class ProductListItem {
             : const {},
         gender: json['gender']?.toString() ?? '',
         createdAt: _asDate(json['created_at']),
+        updatedAt: _asDate(json['updated_at']),
+        modelGlbUrl: json['model_glb_url']?.toString() ?? '',
+        modelUsdzUrl: json['model_usdz_url']?.toString() ?? '',
       );
 }
 
@@ -370,6 +386,9 @@ class ProductDetail extends ProductListItem {
     super.ageGroups,
     super.gender,
     super.createdAt,
+    super.updatedAt,
+    super.modelGlbUrl,
+    super.modelUsdzUrl,
     required this.description,
     required this.gallery,
     this.availableSizes = const [],
@@ -394,6 +413,7 @@ class ProductDetail extends ProductListItem {
             url: url,
             color: i['color']?.toString() ?? '',
             alt: i['alt_text']?.toString() ?? '',
+            view: i['view']?.toString() ?? '',
           );
         })
         .whereType<ProductImage>()
@@ -423,6 +443,9 @@ class ProductDetail extends ProductListItem {
       ageGroups: _asMapList(json['age_groups']).map(AgeGroup.fromJson).toList(),
       gender: json['gender']?.toString() ?? '',
       createdAt: _asDate(json['created_at']),
+      updatedAt: _asDate(json['updated_at']),
+      modelGlbUrl: json['model_glb_url']?.toString() ?? '',
+      modelUsdzUrl: json['model_usdz_url']?.toString() ?? '',
       description: json['description']?.toString() ?? '',
       gallery: gallery,
       availableSizes: (json['available_sizes'] is List)
@@ -680,6 +703,7 @@ class OrderDetail {
   final String shippingAddress;
   final String shippingCity;
   final String couponCode;
+  final String mpesaReceipt;
   final String createdAt;
   final List<OrderItemDetail> items;
 
@@ -698,6 +722,7 @@ class OrderDetail {
     this.shippingAddress = '',
     this.shippingCity = '',
     this.couponCode = '',
+    this.mpesaReceipt = '',
     required this.createdAt,
     this.items = const [],
   });
@@ -726,8 +751,38 @@ class OrderDetail {
         shippingAddress: json['shipping_address']?.toString() ?? '',
         shippingCity: json['shipping_city']?.toString() ?? '',
         couponCode: json['coupon_code']?.toString() ?? '',
+        mpesaReceipt: json['mpesa_receipt']?.toString() ?? '',
         createdAt: json['created_at']?.toString() ?? '',
         items: _asMapList(json['items']).map(OrderItemDetail.fromJson).toList(),
+      );
+}
+
+/// State of an M-Pesa payment, as returned by `/orders/<n>/payment-status/` and `/pay/mpesa/`.
+/// paymentStatus: none | pending | paid | failed | cancelled | expired | review
+class MpesaPayment {
+  final String orderStatus;
+  final String paymentStatus;
+  final String message;
+  final String receipt;
+  final int attempts;
+
+  const MpesaPayment({
+    this.orderStatus = '',
+    this.paymentStatus = 'none',
+    this.message = '',
+    this.receipt = '',
+    this.attempts = 0,
+  });
+
+  bool get isPending => paymentStatus == 'pending';
+  bool get isPaid => paymentStatus == 'paid';
+
+  factory MpesaPayment.fromJson(Map<String, dynamic> json) => MpesaPayment(
+        orderStatus: json['order_status']?.toString() ?? '',
+        paymentStatus: json['payment_status']?.toString() ?? 'none',
+        message: json['message']?.toString() ?? '',
+        receipt: json['receipt']?.toString() ?? '',
+        attempts: _asInt(json['attempts']) ?? 0,
       );
 }
 

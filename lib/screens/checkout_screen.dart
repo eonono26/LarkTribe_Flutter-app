@@ -28,6 +28,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   final _phone = TextEditingController();
   final _address = TextEditingController();
   final _city = TextEditingController();
+  final _mpesaPhone = TextEditingController();
 
   String _payment = 'mpesa';
   List<SavedAddress> _saved = [];
@@ -43,7 +44,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   @override
   void dispose() {
-    for (final c in [_email, _name, _phone, _address, _city]) {
+    for (final c in [_email, _name, _phone, _address, _city, _mpesaPhone]) {
       c.dispose();
     }
     super.dispose();
@@ -98,6 +99,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       setState(() => _error = 'Please complete your delivery details.');
       return;
     }
+    if (_payment == 'mpesa' && _mpesaPhone.text.trim().isEmpty && _phone.text.trim().isEmpty) {
+      setState(() => _error = 'Enter the M-Pesa number to pay with.');
+      return;
+    }
     setState(() {
       _placing = true;
       _error = null;
@@ -111,65 +116,20 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         shippingAddress: _address.text.trim(),
         shippingCity: _city.text.trim(),
         couponCode: widget.couponCode,
+        mpesaPhone: _mpesaPhone.text.trim().isNotEmpty ? _mpesaPhone.text.trim() : _phone.text.trim(),
       );
       if (!mounted) return;
       await context.read<CartProvider>().refresh();
       if (!mounted) return;
       final number = order['order_number']?.toString() ?? '';
-      final total = order['total']?.toString() ?? '0';
-      String paymentMessage;
-      if (_payment == 'mpesa') {
-        try {
-          final result = await api.initiateMpesa(orderNumber: number, phone: _phone.text.trim());
-          paymentMessage = '${result['message'] ?? 'Check your phone and enter your M-Pesa PIN.'} Payment is pending until Safaricom confirms it.';
-        } on ApiException catch (e) {
-          // The order exists even if Daraja is unavailable; make the retry path clear.
-          paymentMessage = 'Order created, but M-Pesa could not be started: ${e.message} Open your order details and retry payment after checking your connection.';
-        }
-      } else if (_payment == 'cod') {
-        paymentMessage = 'Pay the courier when your order arrives.';
-      } else {
-        paymentMessage = 'Card payment is not enabled yet. This order has not been marked as paid.';
-      }
-      await showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (ctx) => AlertDialog(
-          title: Text('Order placed', style: AppType.headlineMd(AppColors.ink)),
-          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Eyebrow('Order number'),
-            const SizedBox(height: 4),
-            Text('#$number', style: AppType.headlineSm(AppColors.ink)),
-            const SizedBox(height: 12),
-            Text('Total ${formatKES(total)}', style: AppText.price(15)),
-            const SizedBox(height: 12),
-            Text(
-              paymentMessage,
-              style: AppType.bodyMd(AppColors.inkSoft),
-            ),
-          ]),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(ctx);
-              },
-              child: const Text('Done'),
-            ),
-            if (api.isLoggedIn || number.isNotEmpty)
-              TextButton(
-                onPressed: () {
-                  Navigator.pop(ctx);
-                  Navigator.push(context,
-                      MaterialPageRoute(builder: (_) => OrderDetailScreen(orderNumber: number)));
-                },
-                child: const Text('Track order'),
-              ),
-          ],
-        ),
-      );
-      if (!mounted) return;
-      Navigator.popUntil(context, (r) => r.isFirst);
+      // Same as the website: go straight to the order. For M-Pesa that screen shows the
+      // "check your phone" panel, confirms the payment automatically, and offers a retry.
+      final nav = Navigator.of(context); // grab before popping: this screen's context dies with the pop
+      nav.popUntil((r) => r.isFirst);
       shellTab.value = api.isLoggedIn ? 4 : 0;
+      if (number.isNotEmpty) {
+        nav.push(MaterialPageRoute(builder: (_) => OrderDetailScreen(orderNumber: number)));
+      }
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
@@ -299,9 +259,20 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             '3',
             'Payment',
             Column(children: [
-              _paymentOption('mpesa', 'M-Pesa', 'Pay with your phone via Daraja', Icons.phone_android),
+              _paymentOption('mpesa', 'M-Pesa', 'Pay with your phone — enter your PIN', Icons.phone_android),
               _paymentOption('card', 'Card', 'Visa or Mastercard', Icons.credit_card),
               _paymentOption('cod', 'Cash on delivery', 'Pay the courier on arrival', Icons.payments_outlined),
+              if (_payment == 'mpesa') ...[
+                const SizedBox(height: 8),
+                LabeledField(
+                  label: 'M-Pesa number',
+                  controller: _mpesaPhone,
+                  keyboardType: TextInputType.phone,
+                  hint: 'Defaults to your phone number',
+                ),
+                Text("We'll send an M-Pesa prompt to this number when you place the order. Enter your PIN to pay.",
+                    style: AppType.bodySm(AppColors.inkSoft)),
+              ],
             ]),
           ),
           Panel(
@@ -331,7 +302,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               child: Text(_error!, style: AppType.bodySm(AppColors.error)),
             ),
           const SizedBox(height: 18),
-          InkButton('Place order', icon: Icons.lock_outline, loading: _placing, onPressed: _place),
+          InkButton(_payment == 'mpesa' ? 'Pay with M-Pesa' : 'Place order', icon: Icons.lock_outline, loading: _placing, onPressed: _place),
           const SizedBox(height: 10),
           Text('Final totals are confirmed by the store when your order is placed.',
               textAlign: TextAlign.center, style: AppType.bodySm(AppColors.subtext)),

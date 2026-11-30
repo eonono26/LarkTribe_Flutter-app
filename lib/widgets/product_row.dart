@@ -80,7 +80,7 @@ class _ProductRowState extends State<ProductRow> {
         ),
         const SizedBox(height: 14),
         SizedBox(
-          height: widget.cardWidth / .75 + 62,
+          height: widget.cardWidth + 62,
           child: ListView.separated(
             controller: _controller,
             scrollDirection: Axis.horizontal,

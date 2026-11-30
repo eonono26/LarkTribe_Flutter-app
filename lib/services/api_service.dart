@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:flutter/foundation.dart' hide Category;
+import 'dart:math' as math;
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -7,18 +7,19 @@ import '../models/models.dart';
 
 /// API base URL.
 ///
-/// Override for a deployed backend:
-/// flutter run --dart-define=API_BASE_URL=https://your-domain.com/api
+/// Override with either the backend root or API root:
+/// flutter run --dart-define=API_BASE_URL=https://your-domain.com
 ///
 /// Android Emulator cannot reach the host machine through 127.0.0.1,
 /// so the local Android default uses 10.0.2.2.
+const _defaultBackendUrl = 'https://duka-backend-ag9n.onrender.com';
+
 String get _resolvedBaseUrl {
   const configured = String.fromEnvironment('API_BASE_URL');
-  if (configured.isNotEmpty) return configured.replaceFirst(RegExp(r'/$'), '');
-  if (defaultTargetPlatform == TargetPlatform.android) {
-    return 'http://10.0.2.2:8000/api';
-  }
-  return 'http://127.0.0.1:8000/api';
+  final backendUrl = (configured.isNotEmpty ? configured : _defaultBackendUrl)
+      .trim()
+      .replaceFirst(RegExp(r'/+$'), '');
+  return backendUrl.endsWith('/api') ? backendUrl : '$backendUrl/api';
 }
 
 /// Backend delivery rules (orders/views.py) — mirrored so the bag and
@@ -42,12 +43,15 @@ class CartTotals {
   final double coupon;
   final double total;
 
-  const CartTotals._(this.subtotal, this.shipping, this.member, this.coupon, this.total);
+  const CartTotals._(
+      this.subtotal, this.shipping, this.member, this.coupon, this.total);
 
-  factory CartTotals.compute(double subtotal, {required bool member, double coupon = 0}) {
+  factory CartTotals.compute(double subtotal,
+      {required bool member, double coupon = 0}) {
     final shipping = subtotal <= 0 ? 0.0 : StoreRules.shippingFor(subtotal);
     final m = member ? subtotal * StoreRules.memberDiscountRate : 0.0;
-    final total = (subtotal - coupon - m + shipping).clamp(0, double.infinity).toDouble();
+    final total =
+        (subtotal - coupon - m + shipping).clamp(0, double.infinity).toDouble();
     return CartTotals._(subtotal, shipping, m, coupon, total);
   }
 }
@@ -68,6 +72,12 @@ class Paged<T> {
   const Paged(this.items, {this.hasMore = false, this.count = 0});
 }
 
+class _CacheEntry {
+  final dynamic data;
+  final DateTime at;
+  const _CacheEntry(this.data, this.at);
+}
+
 class ApiService {
   ApiService._();
   static final ApiService instance = ApiService._();
@@ -79,6 +89,24 @@ class ApiService {
   String? _sessionCookie; // guest cart session (Django sessionid)
   String? _accessToken; // member JWT
   bool _loaded = false;
+  Future<String>? _analyticsSessionKeyLoad;
+
+  Future<String> _clientSessionKey() =>
+      _analyticsSessionKeyLoad ??= _loadClientSessionKey();
+
+  Future<String> _loadClientSessionKey() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString('larktribe_session_key');
+    if (saved != null && saved.isNotEmpty) return saved;
+
+    final random = math.Random.secure();
+    final generated = List.generate(
+      16,
+      (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ).join();
+    await prefs.setString('larktribe_session_key', generated);
+    return generated;
+  }
 
   // ------------------------------------------------------------------
   // Transport
@@ -110,14 +138,17 @@ class ApiService {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
       if (_sessionCookie != null) 'Cookie': _sessionCookie!,
-      if (withAuth && _accessToken != null) 'Authorization': 'Bearer $_accessToken',
+      if (withAuth && _accessToken != null)
+        'Authorization': 'Bearer $_accessToken',
     };
   }
 
-  Uri _u(String path, [Map<String, String>? query]) => Uri.parse('$baseUrl$path')
-      .replace(queryParameters: (query == null || query.isEmpty) ? null : query);
+  Uri _u(String path, [Map<String, String>? query]) =>
+      Uri.parse('$baseUrl$path').replace(
+          queryParameters: (query == null || query.isEmpty) ? null : query);
 
-  Future<http.Response> _raw(String method, Uri uri, Object? body, bool withAuth) async {
+  Future<http.Response> _raw(
+      String method, Uri uri, Object? body, bool withAuth) async {
     final headers = await _headers(withAuth: withAuth);
     final encoded = body == null ? null : jsonEncode(body);
     switch (method) {
@@ -164,7 +195,8 @@ class ApiService {
     }
   }
 
-  String _errorMessage(http.Response res, [String fallback = 'Something went wrong. Please try again.']) {
+  String _errorMessage(http.Response res,
+      [String fallback = 'Something went wrong. Please try again.']) {
     final data = _decode(res);
     String? pick(dynamic v) {
       if (v == null) return null;
@@ -182,7 +214,9 @@ class ApiService {
 
   dynamic _ok(http.Response res, [String? fallback]) {
     if (res.statusCode >= 400) {
-      throw ApiException(_errorMessage(res, fallback ?? 'Request failed (${res.statusCode}).'), res.statusCode);
+      throw ApiException(
+          _errorMessage(res, fallback ?? 'Request failed (${res.statusCode}).'),
+          res.statusCode);
     }
     return _decode(res);
   }
@@ -193,13 +227,55 @@ class ApiService {
     return const [];
   }
 
-  List<T> _mapList<T>(dynamic data, T Function(Map<String, dynamic>) f) => _list(data)
-      .whereType<Map<String, dynamic>>()
-      .map(f)
-      .toList();
+  List<T> _mapList<T>(dynamic data, T Function(Map<String, dynamic>) f) =>
+      _list(data).whereType<Map<String, dynamic>>().map(f).toList();
+
+  // ---- Public catalog GET cache -------------------------------------
+  // In-memory, per-session. Fresh entries return instantly; stale ones are
+  // returned instantly too and refreshed in the background
+  // (stale-while-revalidate). Concurrent identical requests share a future.
+  final Map<String, _CacheEntry> _cache = {};
+  final Map<String, Future<dynamic>> _inflight = {};
+
+  Future<dynamic> _cachedJson(String path,
+      {Map<String, String>? query,
+      Duration ttl = const Duration(minutes: 2),
+      Duration maxStale = const Duration(minutes: 30)}) {
+    final key = _u(path, query).toString();
+    final hit = _cache[key];
+    final now = DateTime.now();
+    if (hit != null) {
+      final age = now.difference(hit.at);
+      if (age < ttl) return Future.value(hit.data);
+      if (age < maxStale) {
+        _fetchJson(key, path, query).catchError((_) => null);
+        return Future.value(hit.data);
+      }
+    }
+    return _fetchJson(key, path, query);
+  }
+
+  Future<dynamic> _fetchJson(String key, String path, Map<String, String>? query) {
+    return _inflight[key] ??= () async {
+      try {
+        final res = await _req('GET', path, query: query);
+        final data = _ok(res);
+        _cache[key] = _CacheEntry(data, DateTime.now());
+        return data;
+      } finally {
+        _inflight.remove(key);
+      }
+    }();
+  }
+
+  /// Drop cached catalog responses (call after login/logout).
+  void clearCache() => _cache.clear();
 
   Future<List<T>> _getList<T>(String path, T Function(Map<String, dynamic>) f,
-      {Map<String, String>? query}) async {
+      {Map<String, String>? query, bool cache = false}) async {
+    if (cache) {
+      return _mapList(await _cachedJson(path, query: query), f);
+    }
     final res = await _req('GET', path, query: query);
     return _mapList(_ok(res), f);
   }
@@ -215,22 +291,29 @@ class ApiService {
   // Catalog
   // ------------------------------------------------------------------
 
-  Future<List<Department>> departments() => _getList('/catalog/departments/', Department.fromJson);
+  Future<List<Department>> departments() =>
+      _getList('/catalog/departments/', Department.fromJson, cache: true);
+
+  Future<dynamic> departmentMedia(int departmentId) =>
+      _cachedJson('/catalog/departments/$departmentId/media/',
+          ttl: const Duration(minutes: 10));
 
   Future<List<Category>> categories({String? departmentSlug}) => _getList(
         '/catalog/categories/',
         Category.fromJson,
         query: {if (departmentSlug != null) 'department__slug': departmentSlug},
+        cache: true,
       );
 
-  Future<List<Brand>> brands() => _getList('/catalog/brands/', Brand.fromJson);
+  Future<List<Brand>> brands() => _getList('/catalog/brands/', Brand.fromJson, cache: true);
 
   Future<List<AgeGroup>> ageGroups() =>
-      _getList('/catalog/age-groups/', AgeGroup.fromJson, query: {'is_active': 'true'});
+      _getList('/catalog/age-groups/', AgeGroup.fromJson,
+          query: {'is_active': 'true'}, cache: true);
 
-  /// Backend ordering fields: price, created_at, rating_avg, discount_percentage.
-  static String? _fixOrdering(String? o) =>
-      o?.replaceAllMapped(RegExp(r'discount_percent(?!age)'), (_) => 'discount_percentage');
+  /// Backend ordering fields: price, created_at, updated_at, rating_avg, discount_percentage.
+  static String? _fixOrdering(String? o) => o?.replaceAllMapped(
+      RegExp(r'discount_percent(?!age)'), (_) => 'discount_percentage');
 
   Map<String, String> _productQuery({
     String? departmentSlug,
@@ -245,6 +328,7 @@ class ApiService {
     String? priceRange,
     bool? isFeatured,
     bool? onSale,
+    bool? has3d,
     int page = 1,
   }) =>
       {
@@ -257,9 +341,11 @@ class ApiService {
         if (ageGroupSlug != null) 'age_group': ageGroupSlug,
         if (stage != null) 'stage': stage,
         if (size != null && size.isNotEmpty) 'size': size,
-        if (priceRange != null && priceRange.isNotEmpty) 'price_range': priceRange,
+        if (priceRange != null && priceRange.isNotEmpty)
+          'price_range': priceRange,
         if (isFeatured != null) 'is_featured': isFeatured.toString(),
         if (onSale != null) 'on_sale': onSale.toString(),
+        if (has3d == true) 'has_3d': 'true',
         if (page > 1) 'page': '$page',
       };
 
@@ -276,9 +362,11 @@ class ApiService {
     String? priceRange,
     bool? isFeatured,
     bool? onSale,
+    bool? has3d,
     int page = 1,
   }) async {
-    final res = await _req('GET', '/catalog/products/',
+    final data = await _cachedJson('/catalog/products/',
+        ttl: const Duration(seconds: 60),
         query: _productQuery(
           departmentSlug: departmentSlug,
           categorySlug: categorySlug,
@@ -292,13 +380,14 @@ class ApiService {
           priceRange: priceRange,
           isFeatured: isFeatured,
           onSale: onSale,
+          has3d: has3d,
           page: page,
         ));
-    final data = _ok(res);
     final items = _mapList(data, ProductListItem.fromJson);
     if (data is Map) {
       return Paged(items,
-          hasMore: data['next'] != null, count: (data['count'] as num?)?.toInt() ?? items.length);
+          hasMore: data['next'] != null,
+          count: (data['count'] as num?)?.toInt() ?? items.length);
     }
     return Paged(items, count: items.length);
   }
@@ -314,6 +403,7 @@ class ApiService {
     String? stage,
     bool? isFeatured,
     bool? onSale,
+    bool? has3d,
   }) async =>
       (await productsPage(
         departmentSlug: departmentSlug,
@@ -326,6 +416,7 @@ class ApiService {
         stage: stage,
         isFeatured: isFeatured,
         onSale: onSale,
+        has3d: has3d,
       ))
           .items;
 
@@ -336,24 +427,29 @@ class ApiService {
 
   Future<List<ProductListItem>> featuredProducts() =>
       products(ordering: '-created_at', isFeatured: true);
-  Future<List<ProductListItem>> newArrivals() => products(ordering: '-created_at');
-  Future<List<ProductListItem>> onSaleProducts() => products(ordering: '-created_at', onSale: true);
-  Future<List<ProductListItem>> topRatedProducts() => products(ordering: '-rating_avg');
+  Future<List<ProductListItem>> newArrivals() =>
+      products(ordering: '-created_at');
+  Future<List<ProductListItem>> onSaleProducts() =>
+      products(ordering: '-created_at', onSale: true);
+  Future<List<ProductListItem>> topRatedProducts() =>
+      products(ordering: '-rating_avg');
 
-  Future<List<ProductListItem>> productsByAgeGroup(int ageGroupId) =>
-      _getList('/catalog/age-groups/$ageGroupId/products/', ProductListItem.fromJson);
+  Future<List<ProductListItem>> productsByAgeGroup(int ageGroupId) => _getList(
+      '/catalog/age-groups/$ageGroupId/products/', ProductListItem.fromJson);
 
   // ------------------------------------------------------------------
   // Promotions
   // ------------------------------------------------------------------
 
   Future<List<Campaign>> campaigns() =>
-      _getList('/promotions/campaigns/', Campaign.fromJson, query: {'live': 'true'});
+      _getList('/promotions/campaigns/', Campaign.fromJson,
+          query: {'live': 'true'}, cache: true);
 
   Future<List<ShowcaseVideoItem>> showcaseVideos() =>
       _getList('/promotions/showcase-videos/', ShowcaseVideoItem.fromJson);
 
-  Future<(bool, double, String?)> validateCoupon(String code, double subtotal) async {
+  Future<(bool, double, String?)> validateCoupon(
+      String code, double subtotal) async {
     final res = await _req('POST', '/promotions/validate-coupon/',
         body: {'code': code, 'subtotal': subtotal});
     final data = _decode(res);
@@ -390,23 +486,28 @@ class ApiService {
     return Cart.fromJson(_ok(res) as Map<String, dynamic>);
   }
 
-  Future<Cart> addToCart(int productId, {int quantity = 1, int? variantId}) async {
+  Future<Cart> addToCart(int productId,
+      {int quantity = 1, int? variantId}) async {
     final res = await _req('POST', '/cart/items/', body: {
       'product_id': productId,
       'quantity': quantity,
       if (variantId != null) 'variant_id': variantId,
     });
-    return Cart.fromJson(_ok(res, "Couldn't add this item to your bag.") as Map<String, dynamic>);
+    return Cart.fromJson(_ok(res, "Couldn't add this item to your bag.")
+        as Map<String, dynamic>);
   }
 
   Future<Cart> updateCartItem(int itemId, int quantity) async {
-    final res = await _req('PATCH', '/cart/items/$itemId/', body: {'quantity': quantity});
-    return Cart.fromJson(_ok(res, "Couldn't update the quantity.") as Map<String, dynamic>);
+    final res = await _req('PATCH', '/cart/items/$itemId/',
+        body: {'quantity': quantity});
+    return Cart.fromJson(
+        _ok(res, "Couldn't update the quantity.") as Map<String, dynamic>);
   }
 
   Future<Cart> removeCartItem(int itemId) async {
     final res = await _req('DELETE', '/cart/items/$itemId/');
-    return Cart.fromJson(_ok(res, "Couldn't remove this item.") as Map<String, dynamic>);
+    return Cart.fromJson(
+        _ok(res, "Couldn't remove this item.") as Map<String, dynamic>);
   }
 
   // ------------------------------------------------------------------
@@ -421,7 +522,8 @@ class ApiService {
 
   Future<String?> loginWithMessage(String username, String password) async {
     await _loadPersisted();
-    final res = await _raw('POST', _u('/auth/login/'), {'username': username, 'password': password}, false);
+    final res = await _raw('POST', _u('/auth/login/'),
+        {'username': username, 'password': password}, false);
     if (res.statusCode != 200) {
       final data = _decode(res);
       if (res.statusCode == 401 || res.statusCode == 400) {
@@ -441,6 +543,7 @@ class ApiService {
   Future<void> _clearSession() async {
     _accessToken = null;
     _profile = null;
+    _cache.clear();
     await _secureStorage.delete(key: 'access_token');
     await _secureStorage.delete(key: 'refresh_token');
   }
@@ -451,7 +554,8 @@ class ApiService {
     _accessToken = data['access']?.toString();
     await _secureStorage.write(key: 'access_token', value: _accessToken);
     if (data['refresh'] != null) {
-      await _secureStorage.write(key: 'refresh_token', value: data['refresh'].toString());
+      await _secureStorage.write(
+          key: 'refresh_token', value: data['refresh'].toString());
     }
   }
 
@@ -469,7 +573,8 @@ class ApiService {
       _accessToken = data['access']?.toString();
       await _secureStorage.write(key: 'access_token', value: _accessToken);
       if (data['refresh'] != null) {
-        await _secureStorage.write(key: 'refresh_token', value: data['refresh'].toString());
+        await _secureStorage.write(
+            key: 'refresh_token', value: data['refresh'].toString());
       }
       return true;
     } catch (_) {
@@ -485,37 +590,45 @@ class ApiService {
     String lastName = '',
     String phone = '',
   }) async {
-    final res = await _raw('POST', _u('/auth/register/'), {
-      'username': username,
-      'email': email,
-      'password': password,
-      'first_name': firstName,
-      'last_name': lastName,
-      'phone': phone,
-    }, false);
+    final res = await _raw(
+        'POST',
+        _u('/auth/register/'),
+        {
+          'username': username,
+          'email': email,
+          'password': password,
+          'first_name': firstName,
+          'last_name': lastName,
+          'phone': phone,
+        },
+        false);
     if (res.statusCode >= 400) {
-      return _errorMessage(res, "Couldn't create your account — check your details and try again.");
+      return _errorMessage(res,
+          "Couldn't create your account — check your details and try again.");
     }
     final err = await loginWithMessage(username, password);
     return err == null ? null : 'Account created — please sign in.';
   }
 
   Future<bool> socialLogin(String provider, String idToken) async {
-    final res = await _req('POST', '/auth/social/', body: {'provider': provider, 'id_token': idToken});
+    final res = await _req('POST', '/auth/social/',
+        body: {'provider': provider, 'id_token': idToken});
     if (res.statusCode != 200) return false;
     await _storeTokens(_decode(res) as Map<String, dynamic>);
     return true;
   }
 
   Future<String?> requestPhoneOTP(String phone) async {
-    final res = await _req('POST', '/auth/phone/request-otp/', body: {'phone': phone});
+    final res =
+        await _req('POST', '/auth/phone/request-otp/', body: {'phone': phone});
     if (res.statusCode != 200) return null;
     final data = _decode(res);
     return data is Map ? data['debug_code']?.toString() ?? '' : '';
   }
 
   Future<bool> verifyPhoneOTP(String phone, String code) async {
-    final res = await _req('POST', '/auth/phone/verify-otp/', body: {'phone': phone, 'code': code});
+    final res = await _req('POST', '/auth/phone/verify-otp/',
+        body: {'phone': phone, 'code': code});
     if (res.statusCode != 200) return false;
     await _storeTokens(_decode(res) as Map<String, dynamic>);
     return true;
@@ -562,7 +675,8 @@ class ApiService {
     final res = id == null
         ? await _req('POST', '/auth/addresses/', body: body)
         : await _req('PATCH', '/auth/addresses/$id/', body: body);
-    return SavedAddress.fromJson(_ok(res, "Couldn't save this address.") as Map<String, dynamic>);
+    return SavedAddress.fromJson(
+        _ok(res, "Couldn't save this address.") as Map<String, dynamic>);
   }
 
   Future<void> setDefaultAddress(int id) async {
@@ -604,7 +718,8 @@ class ApiService {
       if (type == 'mpesa') 'mpesa_phone': mpesaPhone,
       'is_default': isDefault,
     });
-    return SavedPaymentMethod.fromJson(_ok(res, "Couldn't save this payment method.") as Map<String, dynamic>);
+    return SavedPaymentMethod.fromJson(
+        _ok(res, "Couldn't save this payment method.") as Map<String, dynamic>);
   }
 
   Future<void> setDefaultPaymentMethod(int id) async {
@@ -626,8 +741,10 @@ class ApiService {
   }
 
   Future<WishlistItem> addToWishlist(int productId) async {
-    final res = await _req('POST', '/catalog/wishlist/', body: {'product_id': productId});
-    return WishlistItem.fromJson(_ok(res, "Couldn't save this piece.") as Map<String, dynamic>);
+    final res = await _req('POST', '/catalog/wishlist/',
+        body: {'product_id': productId});
+    return WishlistItem.fromJson(
+        _ok(res, "Couldn't save this piece.") as Map<String, dynamic>);
   }
 
   Future<void> removeFromWishlist(int wishlistItemId) async {
@@ -651,9 +768,10 @@ class ApiService {
   // AI
   // ------------------------------------------------------------------
 
-  Future<List<ProductListItem>> _aiList(String path) async {
+  Future<List<ProductListItem>> _aiList(String path,
+      {Map<String, String>? query}) async {
     try {
-      final res = await _req('GET', path);
+      final res = await _req('GET', path, query: query);
       if (res.statusCode != 200) return [];
       return _mapList(_decode(res), ProductListItem.fromJson);
     } catch (_) {
@@ -661,7 +779,16 @@ class ApiService {
     }
   }
 
-  Future<List<ProductListItem>> recommendedForYou() => _aiList('/ai/recommended-for-you/');
+  Future<List<ProductListItem>> recommendedForYou() async {
+    final sessionKey = await _clientSessionKey();
+    final products = await _aiList('/ai/recommended-for-you/',
+        query: {'session_key': sessionKey});
+    for (final product in products) {
+      track('recommendation_impression', extra: {'product': product.id});
+    }
+    return products;
+  }
+
   Future<List<ProductListItem>> similarProducts(int productId) =>
       _aiList('/ai/products/$productId/similar/');
   Future<List<ProductListItem>> frequentlyBoughtTogether(int productId) =>
@@ -672,14 +799,22 @@ class ApiService {
     final res = await _req('GET', '/ai/search/', query: {'q': q});
     final data = _ok(res) as Map<String, dynamic>;
     final results = _mapList(data['results'], ProductListItem.fromJson);
-    return (data['used_query']?.toString() ?? q, data['corrected'] == true, results);
+    return (
+      data['used_query']?.toString() ?? q,
+      data['corrected'] == true,
+      results
+    );
   }
 
   int? _chatSessionId;
 
   Future<ChatMessage> chatbot(String message) async {
-    final res = await _req('POST', '/ai/chatbot/',
-        body: {'message': message, 'session_id': _chatSessionId});
+    final sessionKey = await _clientSessionKey();
+    final res = await _req('POST', '/ai/chatbot/', body: {
+      'message': message,
+      'session_id': _chatSessionId,
+      'session_key': sessionKey,
+    });
     final data = _ok(res) as Map<String, dynamic>;
     _chatSessionId = (data['session_id'] as num?)?.toInt();
     return ChatMessage.fromBotReply(data['reply'] as Map<String, dynamic>);
@@ -700,10 +835,12 @@ class ApiService {
     await _req('POST', '/notifications/inbox/mark-all-read/');
   }
 
-  Future<SupportTicket> openSupportTicket(String subject, String message) async {
+  Future<SupportTicket> openSupportTicket(
+      String subject, String message) async {
     final res = await _req('POST', '/notifications/support-tickets/',
         body: {'subject': subject, 'message': message});
-    return SupportTicket.fromJson(_ok(res, "Couldn't send your request.") as Map<String, dynamic>);
+    return SupportTicket.fromJson(
+        _ok(res, "Couldn't send your request.") as Map<String, dynamic>);
   }
 
   // ------------------------------------------------------------------
@@ -718,7 +855,8 @@ class ApiService {
 
   Future<OrderDetail> orderDetail(String orderNumber) async {
     final res = await _req('GET', '/orders/$orderNumber/');
-    return OrderDetail.fromJson(_ok(res, "Couldn't load this order.") as Map<String, dynamic>);
+    return OrderDetail.fromJson(
+        _ok(res, "Couldn't load this order.") as Map<String, dynamic>);
   }
 
   Future<DeliveryTracking?> orderTracking(String orderNumber) async {
@@ -735,9 +873,14 @@ class ApiService {
   // Analytics (fire-and-forget)
   // ------------------------------------------------------------------
 
-  Future<void> track(String eventType, {Map<String, dynamic> extra = const {}}) async {
+  Future<void> track(String eventType,
+      {Map<String, dynamic> extra = const {}}) async {
     try {
-      await _req('POST', '/analytics/track/', body: {'event_type': eventType, ...extra});
+      await _req('POST', '/analytics/track/', body: {
+        'event_type': eventType,
+        ...extra,
+        'session_key': await _clientSessionKey(),
+      });
     } catch (_) {}
   }
 
@@ -753,44 +896,70 @@ class ApiService {
     required String shippingAddress,
     required String shippingCity,
     String couponCode = '',
+    String? mpesaPhone,
   }) async {
     final res = await _req('POST', '/orders/checkout/', body: {
-      if (guestEmail != null && guestEmail.isNotEmpty) 'guest_email': guestEmail,
+      if (guestEmail != null && guestEmail.isNotEmpty)
+        'guest_email': guestEmail,
       'payment_method': paymentMethod,
       'shipping_name': shippingName,
       'shipping_phone': shippingPhone,
       'shipping_address': shippingAddress,
       'shipping_city': shippingCity,
       'coupon_code': couponCode,
+      if (paymentMethod == 'mpesa' &&
+          mpesaPhone != null &&
+          mpesaPhone.isNotEmpty)
+        'mpesa_phone': mpesaPhone,
     });
     if (res.statusCode != 201) {
-      throw ApiException(_errorMessage(res, 'Checkout failed. Please try again.'), res.statusCode);
+      throw ApiException(
+          _errorMessage(res, 'Checkout failed. Please try again.'),
+          res.statusCode);
     }
     return _decode(res) as Map<String, dynamic>;
   }
 
-  /// Starts Safaricom STK Push for an order already created by checkout.
-  Future<Map<String, dynamic>> initiateMpesa({
-    required String orderNumber,
-    String? phone,
-  }) async {
+  /// (Re)sends the M-Pesa PIN prompt for an unpaid order. Same endpoint the website uses.
+  Future<MpesaPayment> payWithMpesa(
+      {required String orderNumber, required String phone}) async {
     final res = await _req(
       'POST',
-      '/orders/mpesa/initiate/${Uri.encodeComponent(orderNumber)}/',
-      body: {if (phone != null && phone.isNotEmpty) 'phone': phone},
+      '/orders/${Uri.encodeComponent(orderNumber)}/pay/mpesa/',
+      body: {'phone': phone},
     );
-    if (res.statusCode != 202) {
-      throw ApiException(_errorMessage(res, 'Could not start M-Pesa payment.'), res.statusCode);
-    }
-    return _decode(res) as Map<String, dynamic>;
+    return MpesaPayment.fromJson(
+        _ok(res, 'Could not start M-Pesa payment.') as Map<String, dynamic>);
+  }
+
+  /// Polled while the shopper is on the PIN prompt. The server also asks Daraja
+  /// directly if the callback is late, so this works even without a public callback.
+  Future<MpesaPayment> mpesaStatus(String orderNumber) async {
+    final res = await _req(
+        'GET', '/orders/${Uri.encodeComponent(orderNumber)}/payment-status/');
+    return MpesaPayment.fromJson(
+        _ok(res, 'Could not check payment status.') as Map<String, dynamic>);
   }
 
   /// Fetches the current order state while waiting for the Daraja callback.
   Future<Map<String, dynamic>> orderByNumber(String orderNumber) async {
-    final res = await _req('GET', '/orders/${Uri.encodeComponent(orderNumber)}/');
+    final res =
+        await _req('GET', '/orders/${Uri.encodeComponent(orderNumber)}/');
     if (res.statusCode != 200) {
-      throw ApiException(_errorMessage(res, 'Could not check payment status.'), res.statusCode);
+      throw ApiException(_errorMessage(res, 'Could not check payment status.'),
+          res.statusCode);
     }
     return _decode(res) as Map<String, dynamic>;
   }
+
+  // ---- newsletter + measurements -----------------------------------------
+  Future<void> subscribeNewsletter(String email) async {
+    _ok(await _req('POST', '/promotions/newsletter/', body: {'email': email, 'source': 'app'}));
+  }
+
+  Future<Map<String, dynamic>> bodyProfile() async =>
+      _ok(await _req('GET', '/auth/me/body-profile/')) as Map<String, dynamic>;
+
+  Future<Map<String, dynamic>> saveBodyProfile(Map<String, dynamic> data) async =>
+      _ok(await _req('PUT', '/auth/me/body-profile/', body: data)) as Map<String, dynamic>;
 }

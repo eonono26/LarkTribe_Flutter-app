@@ -3,18 +3,31 @@ import 'package:url_launcher/url_launcher.dart';
 import '../screens/product_detail_screen.dart';
 import '../screens/product_list_screen.dart';
 import '../screens/order_detail_screen.dart';
+import '../screens/search_screen.dart';
+import '../screens/info/about_screen.dart';
 
-/// Resolves the same internal paths the web storefront uses
-/// (/product/:slug, /category/:slug, /categories/:slug, /brand/:id, /deals)
-/// to native screens, and falls back to an external browser for anything
-/// else (e.g. a full https:// URL).
+String _titleFromSlug(String value) => value
+    .split(RegExp(r'[-_]'))
+    .where((part) => part.isNotEmpty)
+    .map((part) => '${part[0].toUpperCase()}${part.substring(1)}')
+    .join(' ');
+
+/// Resolves storefront links, including /shop filters, to native screens.
 Future<void> openLink(BuildContext context, String? link) async {
-  if (link == null || link.isEmpty || link == '#' || link == '/') return;
+  if (link == null || link.isEmpty || link == '#') return;
 
-  final path = link.startsWith('http') ? Uri.parse(link).path : link;
+  final uri = Uri.tryParse(link);
+  if (uri == null) return;
+  final path = uri.path;
   final segments = path.split('/').where((s) => s.isNotEmpty).toList();
+  final query = uri.queryParameters;
 
-  if (segments.isEmpty) return;
+  if (segments.isEmpty) {
+    if (link.startsWith('http')) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+    return;
+  }
 
   if (segments[0] == 'product' && segments.length > 1) {
     Navigator.push(context, MaterialPageRoute(builder: (_) => ProductDetailScreen(slug: segments[1])));
@@ -34,6 +47,48 @@ Future<void> openLink(BuildContext context, String? link) async {
   }
   if (segments[0] == 'deals') {
     Navigator.push(context, MaterialPageRoute(builder: (_) => const ProductListScreen(title: 'Deals', ordering: '-discount_percentage', onSale: true)));
+    return;
+  }
+  if (segments[0] == 'shop') {
+    final search = query['search'] ?? query['q'];
+    if (search != null && search.isNotEmpty) {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => SearchScreen(initialQuery: search)));
+      return;
+    }
+    final department = query['department'];
+    final category = query['category'];
+    final brand = query['brand'];
+    final stage = query['stage'];
+    final ageGroup = query['age_group'];
+    final gender = query['gender'];
+    final title = [
+      if (department != null) _titleFromSlug(department),
+      if (category != null) _titleFromSlug(category),
+      if (stage != null) _titleFromSlug(stage),
+      if (gender != null) _titleFromSlug(gender),
+    ].join(' ');
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ProductListScreen(
+          title: title.isEmpty ? 'All Products' : title,
+          departmentSlug: department,
+          categorySlug: category,
+          brandSlug: brand,
+          stage: stage,
+          ageGroupSlug: ageGroup,
+          gender: gender,
+          ordering: query['sort'] ?? query['ordering'],
+          onSale: query['on_sale'] == 'true' ? true : null,
+          initialSize: query['size'],
+          initialPriceRange: query['price_range'],
+        ),
+      ),
+    );
+    return;
+  }
+  if (segments[0] == 'about') {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => const AboutScreen()));
     return;
   }
   if ((segments[0] == 'orders' || segments[0] == 'order') && segments.length > 1) {

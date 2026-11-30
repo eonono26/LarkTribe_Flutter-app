@@ -24,7 +24,7 @@ class LarktribeApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => WishlistProvider()..refresh()),
       ],
       child: MaterialApp(
-        title: 'LarkTribe',
+        title: 'Larktribe',
         debugShowCheckedModeBanner: false,
         theme: buildAppTheme(),
         // Flutter web can lay out its very first frame in a ~1px-wide

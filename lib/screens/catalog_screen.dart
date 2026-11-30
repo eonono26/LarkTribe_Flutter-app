@@ -266,7 +266,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                               const SizedBox(width: 12),
                               _quickTile(Icons.auto_awesome_outlined, 'New arrivals', 'Just landed',
                                   () => _go(const ProductListScreen(
-                                      title: 'New Arrivals', eyebrow: 'Just landed', ordering: '-created_at'))),
+                                      title: 'New Arrivals', eyebrow: 'Just landed', ordering: '-updated_at'))),
                             ]),
                           ),
                           if (topCategories.isNotEmpty) ...[

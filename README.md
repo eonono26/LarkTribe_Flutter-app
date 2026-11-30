@@ -8,8 +8,10 @@ Next.js web storefront). Rebuilt from your original `lib/` with:
   promotions/coupons, support tickets, delivery tracking).
 - A **real native bottom navigation bar** (Home / Shop / Saved / Bag /
   Account) instead of a website-style top nav + drawer.
-- Redesigned product cards: discount ribbon, star rating, low-stock /
-  sold-out badges, floating wishlist heart, one-tap "add to bag".
+- Product cards include discount and stock badges, wishlist controls, and
+  quick add (or product options when a variant must be chosen).
+- Home feed aligned with the storefront: campaign hero, Baby/Kids/Women/Men
+  image tiles, New In, shoppable videos, recommendations, and the brand story.
 - New Shop tab (departments → categories) and Account tab (profile, orders,
   saved items, notifications, sign out).
 
@@ -19,23 +21,20 @@ Next.js web storefront). Rebuilt from your original `lib/` with:
 flutter pub get
 ```
 
-Point the app at your backend — either edit the default in
-`lib/services/api_service.dart`:
-
-```dart
-defaultValue: 'http://10.0.2.2:8000/api', // 10.0.2.2 = Android emulator localhost
-```
-
-or pass it at run/build time:
+The app uses the deployed backend by default:
+`https://duka-backend-ag9n.onrender.com` (the app appends `/api`).
+For another backend, pass either its root URL or its `/api` URL:
 
 ```bash
-flutter run --dart-define=API_BASE_URL=https://api.yourdomain.com/api
+flutter run --dart-define=API_BASE_URL=https://your-backend.example.com
+flutter build apk --release
 ```
 
 Notes:
-- On a physical device, `10.0.2.2` won't reach your laptop — use your
-  machine's LAN IP or a deployed backend URL instead.
-- iOS Simulator can use `http://localhost:8000/api` directly.
+- The default deployed HTTPS backend works for APK builds; Android internet
+  access is enabled in the app manifest.
+- For a local backend on a physical device, use your machine's LAN IP.
+- iOS Simulator can use `http://localhost:8000`.
 - Social login (`socialLogin`) is wired in `api_service.dart` but the
   Google/Apple sign-in buttons in `login_screen.dart` are left as TODOs —
   add `google_sign_in` / `sign_in_with_apple` when you're ready to enable
@@ -69,3 +68,22 @@ lib/
     product_card.dart, product_row.dart, wishlist_button.dart,
     review_form.dart, chatbot_sheet.dart
 ```
+
+
+Running flutter app release
+
+Apk release
+
+flutter clean
+flutter pub get
+flutter build apk --release
+
+dart run flutter_launcher_icons
+aab release
+
+flutter clean
+flutter pub get
+flutter build appbundle --release
+
+
+dart run flutter_launcher_icons

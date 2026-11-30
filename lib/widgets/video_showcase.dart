@@ -3,11 +3,9 @@ import 'package:video_player/video_player.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../models/models.dart';
 import '../theme/app_theme.dart';
-import 'common.dart';
 import 'link_resolver.dart';
 
-/// "Watch & Shop" — autoplaying muted vertical film tiles that link to the
-/// tagged product or department.
+/// Autoplaying muted film tiles that link to the tagged product or department.
 class VideoShowcase extends StatelessWidget {
   final List<ShowcaseVideoItem> videos;
   const VideoShowcase({super.key, required this.videos});
@@ -15,25 +13,23 @@ class VideoShowcase extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final items = videos.where((v) => v.videoUrl != null && v.videoUrl!.isNotEmpty).toList();
-    final shown = items.length > 4 ? items.sublist(items.length - 4) : items;
+    final shown = items.take(3).toList();
     if (shown.isEmpty) return const SizedBox.shrink();
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SectionHeading(eyebrow: 'Shoppable film', title: 'Watch & Shop'),
-        const SizedBox(height: 14),
-        SizedBox(
-          height: 300,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: shown.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 12),
-            itemBuilder: (context, i) => SizedBox(width: 180, child: _VideoTile(item: shown[i])),
-          ),
-        ),
-      ],
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        children: [
+          for (var i = 0; i < shown.length; i++)
+            Padding(
+              padding: EdgeInsets.only(bottom: i + 1 == shown.length ? 0 : 8),
+              child: AspectRatio(
+                aspectRatio: .8,
+                child: _VideoTile(item: shown[i]),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

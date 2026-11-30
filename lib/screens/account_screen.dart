@@ -12,6 +12,7 @@ import '../widgets/form_bits.dart';
 import '../widgets/order_bits.dart';
 import '../widgets/product_card.dart';
 import 'addresses_screen.dart';
+import 'measurements_screen.dart';
 import 'brands_screen.dart';
 import 'info/about_screen.dart';
 import 'info/contact_screen.dart';
@@ -545,6 +546,8 @@ class _AccountScreenState extends State<AccountScreen> {
                               await Navigator.push(context, MaterialPageRoute(builder: (_) => const PaymentsScreen()));
                               _load();
                             }),
+                            _row(Icons.straighten, 'Measurements', 'Height, chest, waist, hips',
+                                () => _go(const MeasurementsScreen())),
                             _row(Icons.notifications_none_rounded, 'Notifications', 'Order updates and offers',
                                 () => _go(const NotificationsScreen())),
                             _row(Icons.favorite_border, 'Lookbook', '${wish.count} saved', () => shellTab.value = 2, last: true),

@@ -58,23 +58,27 @@ Make sure the phone and computer are on the same network and Django accepts the 
 
 ## Deployed API
 
-When the backend is deployed, use the deployed API directly:
+The app defaults to the current deployed backend:
 
 ```bash
-flutter run --dart-define=API_BASE_URL=https://YOUR-API-DOMAIN/api
+https://duka-backend-ag9n.onrender.com
 ```
 
-For a release build:
+It appends `/api` automatically. The APK can be built without an API
+override:
 
 ```bash
-flutter build apk --release --dart-define=API_BASE_URL=https://YOUR-API-DOMAIN/api
+flutter build apk --release
 ```
 
-or:
+To select a different backend, provide either its root URL or its `/api` URL:
 
 ```bash
-flutter build appbundle --release --dart-define=API_BASE_URL=https://YOUR-API-DOMAIN/api
+flutter build apk --release --dart-define=API_BASE_URL=https://your-backend.example.com
 ```
+
+The Android manifest includes internet permission for API requests in the
+installed APK.
 
 ## Important
 
@@ -89,8 +93,24 @@ Required packages already used by the original source include:
 - `shared_preferences`
 - `flutter_secure_storage`
 - `cached_network_image`
+- `geolocator`
+- `image_picker`
 - `google_fonts`
 - `shimmer`
+
+## Proposal feature readiness
+
+- The product-page try-on flow lets a shopper choose a photo and preview it
+  locally. Photos are not uploaded or processed until an AI provider is
+  selected, approved for privacy/retention, and configured.
+- The checkout location pin is optional and is requested only after the
+  shopper taps **Use my location**. Coordinates are attached to that order;
+  manual address entry remains available.
+- Card checkout, social catalogue publishing/ad pixels, and Google Play
+  organization enrollment need provider credentials or business-account
+  setup before they can be enabled.
+- The product gallery remains the fallback until 360-degree photography or
+  optimized 3D product assets are supplied.
 
 No backend API changes are required for the new home endpoint because the supplied Django backend already exposes:
 

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:shimmer/shimmer.dart';
 import '../models/models.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
@@ -515,11 +514,9 @@ class LarkErrorState extends StatelessWidget {
 // Skeletons
 // ---------------------------------------------------------------------------
 
-Widget _shimmer(Widget child) => Shimmer.fromColors(
-      baseColor: AppColors.surface,
-      highlightColor: AppColors.surfaceLow,
-      child: child,
-    );
+/// Static placeholder (no looping shimmer animation): skeletons stay cheap
+/// on low-end phones and never keep the raster thread busy.
+Widget _shimmer(Widget child) => child;
 
 class ShimmerBlock extends StatelessWidget {
   final double? width;

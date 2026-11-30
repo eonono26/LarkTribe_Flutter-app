@@ -7,7 +7,7 @@ import '../widgets/product_card.dart';
 import 'styling_screen.dart';
 
 const _sortLabels = <String, String>{
-  '-created_at': 'Newest',
+  '-updated_at': 'Newest',
   'price': 'Price: low to high',
   '-price': 'Price: high to low',
   '-rating_avg': 'Top rated',
@@ -39,6 +39,8 @@ class ProductListScreen extends StatefulWidget {
   final String? stage; // 'baby' | 'kids' | 'teens'
   final String? ordering;
   final bool? onSale;
+  final String? initialSize;
+  final String? initialPriceRange;
 
   const ProductListScreen({
     super.key,
@@ -53,6 +55,8 @@ class ProductListScreen extends StatefulWidget {
     this.stage,
     this.ordering,
     this.onSale,
+    this.initialSize,
+    this.initialPriceRange,
   });
 
   @override
@@ -69,7 +73,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
   bool _loadingMore = false;
   bool _error = false;
 
-  late String _ordering = widget.ordering ?? '-created_at';
+  late String _ordering = widget.ordering ?? '-updated_at';
   String? _size;
   String? _price;
   String? _gender;
@@ -85,8 +89,16 @@ class _ProductListScreenState extends State<ProductListScreen> {
   @override
   void initState() {
     super.initState();
+    _size = widget.initialSize;
+    _price = widget.initialPriceRange;
     _gender = widget.gender;
     _onSale = widget.onSale ?? false;
+    // Infinite scroll: fetch the next page well before the end is reached.
+    _scroll.addListener(() {
+      if (!_scroll.hasClients || _loading || _loadingMore || !_hasMore) return;
+      final pos = _scroll.position;
+      if (pos.pixels > pos.maxScrollExtent - 700) _loadMore();
+    });
     _load(reset: true);
   }
 
@@ -350,10 +362,12 @@ class _ProductListScreenState extends State<ProductListScreen> {
               ? ListView(padding: const EdgeInsets.only(top: 24), children: const [ProductGridSkeleton()])
               : _error
                   ? LarkErrorState(onRetry: () => _load(reset: true))
-                  : ListView(
+                  : CustomScrollView(
                       controller: _scroll,
-                      padding: const EdgeInsets.only(bottom: 120),
-                      children: [
+                      slivers: [
+                        SliverList(
+                          delegate: SliverChildListDelegate([
+
                         Padding(
                           padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
                           child: Row(children: [
@@ -445,8 +459,14 @@ class _ProductListScreenState extends State<ProductListScreen> {
                               onAction: _clearFilters,
                             ),
                           )
-                        else
-                          MasonryProducts(products: _items, showCategoryBadge: false),
+                          ]),
+                        ),
+                        if (_items.isNotEmpty)
+                          MasonryProducts(products: _items, showCategoryBadge: false).asSliver(),
+                        SliverPadding(
+                          padding: const EdgeInsets.only(bottom: 120),
+                          sliver: SliverList(
+                            delegate: SliverChildListDelegate([
                         if (_loadingMore)
                           const Padding(padding: EdgeInsets.all(24), child: LarkLoading())
                         else if (_hasMore && _items.isNotEmpty)
@@ -482,6 +502,9 @@ class _ProductListScreenState extends State<ProductListScreen> {
                                   height: 46,
                                   onPressed: () => Navigator.push(context,
                                       MaterialPageRoute(builder: (_) => const StylingScreen()))),
+                            ]),
+                          ),
+                        ),
                             ]),
                           ),
                         ),

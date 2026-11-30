@@ -7,9 +7,10 @@ import 'catalog_screen.dart';
 import 'wishlist_screen.dart';
 import 'cart_screen.dart';
 import 'account_screen.dart';
+import 'showroom_screen.dart';
 
 /// Current bottom-nav tab. Any screen can jump tabs: `shellTab.value = 3`.
-/// 0 Discover · 1 Catalog · 2 Lookbook · 3 Bag · 4 Profile
+/// 0 Home · 1 Shop · 2 Saved · 3 Bag · 4 Account (via avatar) · 5 3D Room
 final ValueNotifier<int> shellTab = ValueNotifier<int>(0);
 
 class MainShell extends StatelessWidget {
@@ -21,6 +22,7 @@ class MainShell extends StatelessWidget {
     WishlistScreen(),
     CartScreen(),
     AccountScreen(),
+    ShowroomScreen(),
   ];
 
   @override
@@ -82,11 +84,11 @@ class _AtelierNav extends StatelessWidget {
         top: false,
         child: Row(
           children: [
-            item(0, Icons.explore_outlined, Icons.explore, 'Discover'),
-            item(1, Icons.grid_view_outlined, Icons.grid_view_rounded, 'Catalog'),
-            item(2, Icons.favorite_border, Icons.favorite, 'Lookbook'),
+            item(0, Icons.explore_outlined, Icons.explore, 'Explore'),
+            item(1, Icons.grid_view_outlined, Icons.grid_view_rounded, 'Categories'),
+            item(5, Icons.view_in_ar_outlined, Icons.view_in_ar, '3D Room'),
+            item(2, Icons.favorite_border, Icons.favorite, 'Wishlist'),
             item(3, Icons.shopping_bag_outlined, Icons.shopping_bag, 'Bag', badge: bagCount),
-            item(4, Icons.person_outline, Icons.person, 'Profile'),
           ],
         ),
       ),

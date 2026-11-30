@@ -7,6 +7,7 @@ import '../theme/app_theme.dart';
 import '../widgets/auth_gate.dart';
 import '../widgets/common.dart';
 import '../widgets/form_bits.dart';
+import '../widgets/mpesa_payment_panel.dart';
 import '../widgets/order_bits.dart';
 import '../widgets/product_card.dart';
 
@@ -321,6 +322,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 ),
               ]),
             ),
+            if (o.status == 'pending_payment' && o.paymentMethod == 'mpesa')
+              MpesaPaymentPanel(
+                orderNumber: o.orderNumber,
+                defaultPhone: o.shippingPhone,
+                onPaid: _load,
+              ),
             if (!o.isCancelled) ...[
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),

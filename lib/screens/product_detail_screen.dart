@@ -5,6 +5,7 @@ import '../services/api_service.dart';
 import '../services/cart_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/color_swatch.dart';
+import '../widgets/model_stage.dart';
 import '../widgets/common.dart';
 import '../widgets/product_card.dart';
 import '../widgets/product_row.dart';
@@ -595,6 +596,17 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         padding: const EdgeInsets.only(bottom: 40),
         children: [
           _gallery(p),
+          if (p.has3d)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+              child: ModelStage(
+                glbUrl: p.modelGlbUrl,
+                usdzUrl: p.modelUsdzUrl,
+                poster: p.gallery.isNotEmpty ? p.gallery.first.url : null,
+                alt: p.name,
+                height: 380,
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

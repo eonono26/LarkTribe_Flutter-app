@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:provider/provider.dart';
 
 import '../models/models.dart';
 import '../theme/app_theme.dart';
 import '../services/api_service.dart';
+import '../services/cart_provider.dart';
 import '../screens/product_detail_screen.dart';
 import 'color_swatch.dart';
 import 'common.dart';
@@ -55,7 +57,12 @@ class NetImage extends StatelessWidget {
       fit: fit,
       width: double.infinity,
       height: double.infinity,
-      fadeInDuration: const Duration(milliseconds: 180),
+      // Decode at display size, not full resolution: far less memory and
+      // much smoother scrolling in grids.
+      memCacheWidth: 800,
+      maxWidthDiskCache: 1000,
+      fadeInDuration: const Duration(milliseconds: 120),
+      fadeOutDuration: Duration.zero,
       placeholder: (_, __) => Container(
         color: AppColors.surfaceLow,
       ),
@@ -76,12 +83,14 @@ class ProductCard extends StatelessWidget {
 
   /// Optional bottom-left image label.
   final String? imageBadge;
+  final double imageAspectRatio;
 
   const ProductCard({
     super.key,
     required this.product,
     this.compact = false,
     this.imageBadge,
+    this.imageAspectRatio = 1,
   });
 
   ({String text, TagTone tone})? get _badge {
@@ -144,7 +153,7 @@ class ProductCard extends StatelessWidget {
         children: [
           /// PRODUCT IMAGE
           AspectRatio(
-            aspectRatio: .75,
+            aspectRatio: imageAspectRatio,
             child: Stack(
               fit: StackFit.expand,
               children: [
@@ -192,6 +201,13 @@ class ProductCard extends StatelessWidget {
                       ),
                     ),
                   ),
+                if (product.inStock)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: _QuickAddButton(product: product),
+                  ),
               ],
             ),
           ),
@@ -200,14 +216,13 @@ class ProductCard extends StatelessWidget {
 
           /// PRODUCT NAME
           Text(
-            product.name,
+            product.name.toUpperCase(),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppType
-                .headlineSm(AppColors.ink)
-                .copyWith(
-                  fontSize: compact ? 15.5 : 17,
-                ),
+            style: AppType.bodyMd(AppColors.ink).copyWith(
+              fontSize: compact ? 12 : 14,
+              letterSpacing: .5,
+            ),
           ),
 
           const SizedBox(height: 4),
@@ -218,6 +233,75 @@ class ProductCard extends StatelessWidget {
             compact: compact,
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _QuickAddButton extends StatefulWidget {
+  final ProductListItem product;
+  const _QuickAddButton({required this.product});
+
+  @override
+  State<_QuickAddButton> createState() => _QuickAddButtonState();
+}
+
+class _QuickAddButtonState extends State<_QuickAddButton> {
+  bool _adding = false;
+
+  int? get _variantId {
+    final product = widget.product;
+    if (product.colors.isEmpty) return null;
+    return product.colorVariantIds[product.colors.first];
+  }
+
+  bool get _canAddDirectly =>
+      !widget.product.needsSize && (widget.product.colors.isEmpty || _variantId != null);
+
+  Future<void> _tap() async {
+    if (!_canAddDirectly) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => ProductDetailScreen(slug: widget.product.slug)),
+      );
+      return;
+    }
+
+    setState(() => _adding = true);
+    try {
+      await context.read<CartProvider>().addItem(
+            widget.product.id,
+            variantId: _variantId,
+          );
+      if (mounted) toast(context, 'Added to your bag');
+    } catch (error) {
+      if (mounted) toast(context, error.toString());
+    } finally {
+      if (mounted) setState(() => _adding = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white.withOpacity(.92),
+      child: InkWell(
+        onTap: _adding ? null : _tap,
+        child: SizedBox(
+          height: 34,
+          child: Center(
+            child: _adding
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 1.8),
+                  )
+                : Text(
+                    _canAddDirectly ? 'ADD TO BAG' : 'VIEW OPTIONS',
+                    style: AppType.labelBadge(AppColors.ink).copyWith(fontSize: 9, letterSpacing: 1.3),
+                  ),
+          ),
+        ),
       ),
     );
   }
@@ -353,6 +437,7 @@ class MasonryProducts extends StatelessWidget {
   final List<ProductListItem> products;
   final EdgeInsetsGeometry padding;
   final bool showCategoryBadge;
+  final double imageAspectRatio;
 
   const MasonryProducts({
     super.key,
@@ -361,6 +446,7 @@ class MasonryProducts extends StatelessWidget {
       horizontal: 16,
     ),
     this.showCategoryBadge = false,
+    this.imageAspectRatio = 1,
   });
 
   static const double _gap = 12;
@@ -369,44 +455,59 @@ class MasonryProducts extends StatelessWidget {
   Widget _cell(ProductListItem p) => ProductCard(
         product: p,
         imageBadge: showCategoryBadge ? p.categoryName : null,
+        imageAspectRatio: imageAspectRatio,
+      );
+
+  Widget _row(int i) {
+    final hasRight = i + 1 < products.length;
+    return RepaintBoundary(
+      child: Padding(
+        padding: EdgeInsets.only(
+          bottom: i + 2 < products.length ? _rowSpacing : 0,
+        ),
+        // IntrinsicHeight + stretch keeps both cards on the exact same
+        // top and bottom line even if one card's text wraps differently.
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: _cell(products[i])),
+              const SizedBox(width: _gap),
+              // Empty slot keeps a lone last card the same width.
+              Expanded(
+                child: hasRight
+                    ? _cell(products[i + 1])
+                    : const SizedBox.shrink(),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Lazy version for long lists: rows are only built when scrolled near.
+  /// Use inside a CustomScrollView.
+  Widget asSliver() => SliverPadding(
+        padding: padding,
+        sliver: SliverList(
+          delegate: SliverChildBuilderDelegate(
+            (context, r) => _row(r * 2),
+            childCount: (products.length + 1) ~/ 2,
+            addAutomaticKeepAlives: false,
+          ),
+        ),
       );
 
   @override
   Widget build(BuildContext context) {
-    final rows = <Widget>[];
-
-    for (var i = 0; i < products.length; i += 2) {
-      final hasRight = i + 1 < products.length;
-
-      rows.add(
-        Padding(
-          padding: EdgeInsets.only(
-            bottom: i + 2 < products.length ? _rowSpacing : 0,
-          ),
-          // IntrinsicHeight + stretch keeps both cards on the exact same
-          // top and bottom line even if one card's text wraps differently.
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: _cell(products[i])),
-                const SizedBox(width: _gap),
-                // Empty slot keeps a lone last card the same width.
-                Expanded(
-                  child: hasRight
-                      ? _cell(products[i + 1])
-                      : const SizedBox.shrink(),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
     return Padding(
       padding: padding,
-      child: Column(children: rows),
+      child: Column(
+        children: [
+          for (var i = 0; i < products.length; i += 2) _row(i),
+        ],
+      ),
     );
   }
 }
