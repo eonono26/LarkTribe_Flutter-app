@@ -92,6 +92,7 @@ class _TryOnScreenState extends State<TryOnScreen> {
       _working = true;
       _error = null;
       _look = null;
+      _saved = false;
     });
     try {
       var look = await api.tryOnCreate(
@@ -212,7 +213,7 @@ class _TryOnScreenState extends State<TryOnScreen> {
               label: Text(_saved ? 'Saved to your looks' : 'Save this look'),
             ),
             TextButton(
-              onPressed: () => setState(() => _look = null),
+              onPressed: () => setState(() { _look = null; _saved = false; }),
               child: const Text('Try another outfit'),
             ),
           ] else ...[
