@@ -12,6 +12,7 @@ import '../widgets/video_showcase.dart';
 import '../widgets/interactive_rack.dart';
 import 'main_shell.dart';
 import 'product_list_screen.dart';
+import 'product_detail_screen.dart';
 
 int _productFreshness(ProductListItem product) {
   final date = product.updatedAt ?? product.createdAt;
@@ -157,6 +158,93 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _latestFeature(ProductListItem product) {
+    final ages = product.ageGroups.map((g) => g.name).where((name) => name.isNotEmpty).join(' · ');
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.pageGutter),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('01 — LATEST', style: AppType.labelBadge(AppColors.subtext)),
+                const SizedBox(height: 4),
+                Text('Just added', style: AppType.headlineLgMobile(AppColors.ink).copyWith(fontSize: 25)),
+              ]),
+              TextButton(
+                onPressed: () => _openList('New Arrivals', eyebrow: 'Just landed', ordering: '-created_at'),
+                child: const Text('View all'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                flex: 5,
+                child: GestureDetector(
+                  onTap: () => Navigator.push(context, MaterialPageRoute(
+                    builder: (_) => ProductDetailScreen(slug: product.slug),
+                  )),
+                  child: AspectRatio(
+                    aspectRatio: .78,
+                    child: Stack(fit: StackFit.expand, children: [
+                      NetImage(product.imageUrl, fit: BoxFit.cover),
+                      Positioned(
+                        top: 9,
+                        left: 9,
+                        child: Container(
+                          color: Colors.white.withOpacity(.94),
+                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                          child: Text('NEW', style: AppType.labelBadge(AppColors.ink).copyWith(fontSize: 9)),
+                        ),
+                      ),
+                    ]),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                flex: 6,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(product.categoryName ?? 'Latest collection',
+                        style: AppType.labelBadge(AppColors.subtext)),
+                    const SizedBox(height: 8),
+                    Text(product.name, maxLines: 3, overflow: TextOverflow.ellipsis,
+                        style: AppType.headlineSm(AppColors.ink).copyWith(fontSize: 19)),
+                    if (ages.isNotEmpty) ...[
+                      const SizedBox(height: 7),
+                      Text(ages, maxLines: 2, overflow: TextOverflow.ellipsis,
+                          style: AppType.bodySm(AppColors.subtext)),
+                    ],
+                    const SizedBox(height: 10),
+                    Text(formatKES(product.price), style: AppText.price(15)),
+                    const SizedBox(height: 14),
+                    InkButton(
+                      'Discover',
+                      height: 42,
+                      expand: false,
+                      trailingIcon: Icons.arrow_forward,
+                      onPressed: () => Navigator.push(context, MaterialPageRoute(
+                        builder: (_) => ProductDetailScreen(slug: product.slug),
+                      )),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _circleCard() {
     final signedIn = ApiService.instance.isLoggedIn;
     return Padding(
@@ -260,6 +348,11 @@ class _HomeScreenState extends State<HomeScreen> {
                                   ],
                                 ),
                               ),
+                            if (_newArrivals.isNotEmpty) ...[
+                              const SizedBox(height: 22),
+                              _latestFeature(_newArrivals.first),
+                              const SizedBox(height: 28),
+                            ],
                             if (_newArrivals.length > 2) ...[
                               const SizedBox(height: 28),
                               InteractiveRack(
