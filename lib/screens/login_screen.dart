@@ -3,6 +3,7 @@ import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/form_bits.dart';
+import '../widgets/google_auth_button.dart';
 import 'info/contact_screen.dart';
 import 'register_screen.dart';
 
@@ -110,6 +111,11 @@ class _LoginScreenState extends State<LoginScreen> {
           const SizedBox(height: 10),
           Text('Sign in to see your orders, your lookbook and your member savings.',
               style: AppType.bodyLg(AppColors.inkSoft)),
+          const SizedBox(height: 20),
+          GoogleAuthButton(
+            onSuccess: () => Navigator.pop(context, true),
+            onError: (message) => setState(() => _error = message),
+          ),
           const SizedBox(height: 28),
           SegmentTrack(
             labels: const ['Member', 'Phone code'],
