@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/foundation.dart' hide Category;
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -153,6 +154,36 @@ class ApiService {
     }
     await _persistCookie(res);
     return res;
+  }
+
+  Future<http.Response> _multipart(
+    String path, {
+    required Map<String, String> fields,
+    required Map<String, File> files,
+  }) async {
+    await _loadPersisted();
+    Future<http.Response> send(bool withAuth) async {
+      final request = http.MultipartRequest('POST', _u(path));
+      request.headers.addAll(await _headers(withAuth: withAuth));
+      request.headers.remove('Content-Type');
+      request.fields.addAll(fields);
+      for (final entry in files.entries) {
+        request.files.add(await http.MultipartFile.fromPath(entry.key, entry.value.path));
+      }
+      return http.Response.fromStream(await request.send());
+    }
+
+    var response = await send(true);
+    if (response.statusCode == 401 && _accessToken != null) {
+      if (await _refreshAccessToken()) {
+        response = await send(true);
+      } else {
+        await _clearSession();
+        response = await send(false);
+      }
+    }
+    await _persistCookie(response);
+    return response;
   }
 
   dynamic _decode(http.Response res) {
@@ -749,6 +780,38 @@ class ApiService {
   // ------------------------------------------------------------------
   // Checkout
   // ------------------------------------------------------------------
+
+  Future<Map<String, dynamic>> tryOnConfig() async {
+    final res = await _req('GET', '/tryon/config/');
+    return (_ok(res) as Map).cast<String, dynamic>();
+  }
+
+  Future<Map<String, dynamic>> tryOnCreate({
+    required int productId,
+    required File selfie,
+    required File fullBody,
+    String color = '',
+  }) async {
+    final res = await _multipart('/tryon/', fields: {
+      'product': '$productId',
+      'consent': 'true',
+      if (color.isNotEmpty) 'color': color,
+    }, files: {
+      'selfie': selfie,
+      'photo': fullBody,
+    });
+    return (_ok(res, 'Could not start virtual try-on.') as Map).cast<String, dynamic>();
+  }
+
+  Future<Map<String, dynamic>> tryOnGet(int id) async {
+    final res = await _req('GET', '/tryon/$id/');
+    return (_ok(res) as Map).cast<String, dynamic>();
+  }
+
+  Future<Map<String, dynamic>> tryOnSave(int id, bool saved) async {
+    final res = await _req('POST', '/tryon/$id/save/', body: {'saved': saved});
+    return (_ok(res) as Map).cast<String, dynamic>();
+  }
 
   Future<Map<String, dynamic>> publicIntegrationsConfig() async {
     final res = await _req('GET', '/integrations/public-config/');
