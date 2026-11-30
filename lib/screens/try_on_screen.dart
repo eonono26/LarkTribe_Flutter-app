@@ -33,6 +33,7 @@ class _TryOnScreenState extends State<TryOnScreen> {
   bool _consent = false;
   bool _working = false;
   bool _saved = false;
+  bool _hasAvatar = false;
   String? _error;
 
   @override
@@ -42,12 +43,20 @@ class _TryOnScreenState extends State<TryOnScreen> {
   }
 
   Future<void> _loadConfig() async {
+    final api = ApiService.instance;
     try {
-      final value = await ApiService.instance.tryOnConfig();
+      final value = await api.tryOnConfig();
       if (mounted) setState(() => _config = value);
     } catch (_) {
       if (mounted) setState(() => _config = {'enabled': false});
     }
+    try {
+      await api.me();
+      if (api.isLoggedIn) {
+        final avatar = await api.tryOnAvatar();
+        if (mounted) setState(() => _hasAvatar = avatar['has_avatar'] == true);
+      }
+    } catch (_) {}
   }
 
   Future<void> _pick(bool selfie) async {
@@ -68,7 +77,7 @@ class _TryOnScreenState extends State<TryOnScreen> {
   }
 
   Future<void> _createLook() async {
-    if (!_consent || _selfie == null || _fullBody == null) return;
+    if (!_consent || (!_hasAvatar && (_selfie == null || _fullBody == null))) return;
     final api = ApiService.instance;
     try { await api.me(); } catch (_) {}
     if (!api.isLoggedIn) {
@@ -83,8 +92,8 @@ class _TryOnScreenState extends State<TryOnScreen> {
     try {
       var look = await api.tryOnCreate(
         productId: widget.productId,
-        selfie: _selfie!,
-        fullBody: _fullBody!,
+        selfie: _selfie,
+        fullBody: _fullBody,
         color: widget.color,
       );
       for (var i = 0; i < 60 && ['pending', 'processing'].contains(look['status']); i++) {
@@ -95,7 +104,7 @@ class _TryOnScreenState extends State<TryOnScreen> {
       if (look['status'] != 'done' || (look['result_url']?.toString().isEmpty ?? true)) {
         throw ApiException(look['error']?.toString() ?? 'Could not create your try-on. Try clearer photos.');
       }
-      if (mounted) setState(() => _look = look);
+      if (mounted) setState(() { _look = look; _hasAvatar = true; });
     } catch (e) {
       if (mounted) setState(() => _error = e is ApiException ? e.message : 'Try-on could not be completed. Please try again.');
     } finally {
@@ -209,28 +218,37 @@ class _TryOnScreenState extends State<TryOnScreen> {
             else if (!enabled)
               const Text('AI try-on will be available when the provider key is configured.')
             else ...[
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: _photoTile(
-                      title: 'Selfie',
-                      hint: 'Clear face photo, facing the camera',
-                      file: _selfie,
-                      onTap: () => _pick(true),
-                    ),
+              if (_hasAvatar)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 18),
+                  child: Text(
+                    'Your personal avatar is ready. Try other products without uploading your photos again.',
+                    style: AppType.bodyMd(AppColors.inkSoft),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _photoTile(
-                      title: 'Full-body photo',
-                      hint: 'Full length, standing, good light',
-                      file: _fullBody,
-                      onTap: () => _pick(false),
+                )
+              else
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: _photoTile(
+                        title: 'Selfie',
+                        hint: 'Clear face photo, facing the camera',
+                        file: _selfie,
+                        onTap: () => _pick(true),
+                      ),
                     ),
-                  ),
-                ],
-              ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _photoTile(
+                        title: 'Full-body photo',
+                        hint: 'Full length, standing, good light',
+                        file: _fullBody,
+                        onTap: () => _pick(false),
+                      ),
+                    ),
+                  ],
+                ),
               const SizedBox(height: 16),
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
@@ -252,7 +270,7 @@ class _TryOnScreenState extends State<TryOnScreen> {
               InkButton(
                 'Create my try-on',
                 loading: _working,
-                onPressed: !_consent || _selfie == null || _fullBody == null || !enabled || _working ? null : _createLook,
+                onPressed: !_consent || (!_hasAvatar && (_selfie == null || _fullBody == null)) || !enabled || _working ? null : _createLook,
               ),
               const SizedBox(height: 8),
               Text(
