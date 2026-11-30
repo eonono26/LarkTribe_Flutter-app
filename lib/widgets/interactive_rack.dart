@@ -71,7 +71,7 @@ class _InteractiveRackState extends State<InteractiveRack> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.pageGutter),
           child: Column(
             children: [
               Text(
@@ -191,7 +191,7 @@ class _InteractiveRackState extends State<InteractiveRack> {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.pageGutter),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
