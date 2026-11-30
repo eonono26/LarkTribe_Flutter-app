@@ -185,7 +185,7 @@ String? _productBackImage(Map<String, dynamic> json) {
   }
   image ??= images.cast<Map<String, dynamic>?>().firstWhere(
         (item) => item?['view']?.toString().toLowerCase() == 'back' &&
-            (item?['color'] == null || item?['color'].toString().isEmpty),
+            (item == null || item['color'] == null || item['color'].toString().isEmpty),
         orElse: () => null,
       );
   image ??= images.cast<Map<String, dynamic>?>().firstWhere(
