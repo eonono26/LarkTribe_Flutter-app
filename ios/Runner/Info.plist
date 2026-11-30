@@ -22,6 +22,8 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Select your selfie and full-body photo for virtual try-on after you consent.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Allow location access to estimate delivery and show nearby shopping trends.</string>
 	<key>LSRequiresIPhoneOS</key>
