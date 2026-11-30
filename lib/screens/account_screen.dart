@@ -143,7 +143,7 @@ class _AccountScreenState extends State<AccountScreen> {
     final url = p.profilePictureUrl;
     final since = p.dateJoined?.year;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.pageGutter, 20, AppSpacing.pageGutter, 20),
       child: Column(children: [
         Stack(clipBehavior: Clip.none, children: [
           Container(
@@ -222,7 +222,7 @@ class _AccountScreenState extends State<AccountScreen> {
           ),
         );
     return Container(
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      margin: const EdgeInsets.fromLTRB(AppSpacing.pageGutter, 0, AppSpacing.pageGutter, 16),
       padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(AppRadii.sm)),
       child: Row(children: [
@@ -292,7 +292,7 @@ class _AccountScreenState extends State<AccountScreen> {
 
   Widget _miniGrid(List<_MiniCard> cards) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.pageGutter),
       child: Wrap(
         spacing: 12,
         runSpacing: 12,
@@ -319,7 +319,7 @@ class _AccountScreenState extends State<AccountScreen> {
     }
     if (pieces.isEmpty) {
       return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.pageGutter, vertical: 20),
         child: Text('Pieces from delivered orders will collect here.', style: AppType.bodyMd(AppColors.subtext)),
       );
     }
@@ -353,7 +353,7 @@ class _AccountScreenState extends State<AccountScreen> {
   Widget _savedGrid(List<WishlistItem> items) {
     if (items.isEmpty) {
       return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.pageGutter, vertical: 20),
         child: Text('Nothing saved yet — tap the heart on any piece.', style: AppType.bodyMd(AppColors.subtext)),
       );
     }
@@ -382,7 +382,7 @@ class _AccountScreenState extends State<AccountScreen> {
   }
 
   Widget _stylingPromo() => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 32, 16, 8),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.pageGutter, 32, AppSpacing.pageGutter, 8),
         child: Container(
           padding: const EdgeInsets.all(24),
           decoration: const BoxDecoration(
@@ -416,7 +416,7 @@ class _AccountScreenState extends State<AccountScreen> {
     return InkWell(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.pageGutter, vertical: 14),
         decoration: BoxDecoration(
           border: last ? null : const Border(bottom: BorderSide(color: AppColors.hairline)),
         ),
@@ -438,11 +438,11 @@ class _AccountScreenState extends State<AccountScreen> {
 
   Widget _group(String label, List<Widget> rows) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 28, 16, 12),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.pageGutter, 28, AppSpacing.pageGutter, 12),
           child: Text(label.toUpperCase(), style: AppType.labelCaps(AppColors.ink).copyWith(fontSize: 10.5)),
         ),
         Container(
-          margin: const EdgeInsets.symmetric(horizontal: 16),
+          margin: const EdgeInsets.symmetric(horizontal: AppSpacing.pageGutter),
           decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(AppRadii.sm)),
           child: Column(children: rows),
         ),
@@ -464,7 +464,7 @@ class _AccountScreenState extends State<AccountScreen> {
         padding: const EdgeInsets.only(bottom: 40),
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.pageGutter, 24, AppSpacing.pageGutter, 0),
             child: Container(
               padding: const EdgeInsets.all(24),
               color: AppColors.ink,
@@ -514,7 +514,7 @@ class _AccountScreenState extends State<AccountScreen> {
                           _stats(wish.count),
                           _activeOrder(),
                           Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+                            padding: const EdgeInsets.fromLTRB(AppSpacing.pageGutter, 4, AppSpacing.pageGutter, 20),
                             child: Row(children: [
                               _pill('Orders & purchases', 0),
                               const SizedBox(width: 8),
@@ -524,7 +524,7 @@ class _AccountScreenState extends State<AccountScreen> {
                           if (_tab == 0) _collection() else _savedGrid(wish.items),
                           if (_orders.isNotEmpty && _tab == 0)
                             Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+                              padding: const EdgeInsets.fromLTRB(AppSpacing.pageGutter, 20, AppSpacing.pageGutter, 0),
                               child: InkButton('All orders (${_orders.length})',
                                   variant: InkVariant.surface, trailingIcon: Icons.arrow_forward, height: 46,
                                   onPressed: () => _go(const OrdersScreen())),
