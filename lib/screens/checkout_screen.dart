@@ -86,7 +86,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       final config = await ApiService.instance.publicIntegrationsConfig();
       final payments = (config['payments'] as Map?)?.cast<String, dynamic>() ?? {};
       final providers = payments['card_providers'];
-      final enabled = providers is List && providers.contains('stripe');
+      final enabled = providers is List && providers.isNotEmpty;
       if (!mounted) return;
       setState(() {
         _cardEnabled = enabled;
