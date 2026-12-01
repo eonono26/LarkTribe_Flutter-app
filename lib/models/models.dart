@@ -542,9 +542,6 @@ class ProductDetail extends ProductListItem {
       model3dIosUrl: (json['model_usdz_url'] ?? json['model_3d_ios_url'])?.toString(),
       model3dPosterUrl: json['model_3d_poster_url']?.toString(),
       arGenerationStatus: json['ar_generation_status']?.toString() ?? 'not_started',
-      model3dUrl: (json['model_glb_url'] ?? json['model_3d_url'])?.toString(),
-      model3dIosUrl: (json['model_usdz_url'] ?? json['model_3d_ios_url'])?.toString(),
-      model3dPosterUrl: json['model_3d_poster_url']?.toString(),
     );
   }
 }
