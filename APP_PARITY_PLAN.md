@@ -76,7 +76,7 @@ Backend: existing Django API. Do not duplicate business logic or invent catalogu
 ## Verification record
 
 - Flutter toolchain expected by repository CI: Flutter 3.47.4, Java 17.
-- GitHub Actions run `46617859344` passed `flutter analyze` and `flutter test` on 2026-12-01; Android debug APK compile validation was still running at last check.
+- GitHub Actions run `46618345099` completed successfully on 2026-12-01: `flutter analyze`, regression tests and Android debug APK compilation all passed. Subsequent homepage and admin/vendor refinements are being revalidated in newer runs.
 - Static inventory and implementation pass performed against both repositories on 2026-12-01.
 - New customer, vendor, driver and admin screens use the existing Django API; no catalogue/demo fallback data was introduced.
 - Android and iOS display names were corrected from the legacy “Duka” label to “LarkTribe”.
