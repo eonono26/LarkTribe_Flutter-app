@@ -891,6 +891,11 @@ class ApiService {
     return (_ok(res) as Map).cast<String, dynamic>();
   }
 
+  Future<Map<String, dynamic>> adminRecordDetail(String path) async {
+    final res = await _req('GET', path);
+    return (_ok(res) as Map).cast<String, dynamic>();
+  }
+
   Future<Map<String, dynamic>> adminProductDetail(int id) async {
     final res = await _req('GET', '/admin-panel/products/$id/');
     return (_ok(res) as Map).cast<String, dynamic>();
