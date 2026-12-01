@@ -37,6 +37,7 @@ Backend: existing Django API. Do not duplicate business logic or invent catalogu
 - [x] Account coupon wallet with available offers, saved coupons and claim flow (checkout remains the final server-side eligibility check)
 - [x] Support centre: create tickets, view ticket history/status and continue conversations through the existing reply API
 - [x] Native homepage includes Babies/Kids/Women/Men pillars, product story circles, editorial feature, interactive rail, kids ring and Shop-the-Look groupings using live catalogue data
+- [x] Product listing API model now carries GLB/USDZ URLs; interactive 3D preview is available from product cards, quick views, horizontal product rows, editorial racks and the dedicated showroom. Actual preview availability depends on a published GLB asset per product.
 - [x] Native location-aware discovery, delivery estimates and order tracking are wired to existing API endpoints (device permission and live-location QA pending)
 - [x] Google sign-in, email/password and phone OTP integration are present (provider/device configuration QA pending)
 - [x] Saved payment methods, M-Pesa, hosted card checkout, coupon validation and server-total display are wired (end-to-end provider QA pending)
