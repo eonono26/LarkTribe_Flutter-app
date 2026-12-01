@@ -212,6 +212,33 @@ class ProductImage {
   });
 }
 
+class Product3DAsset {
+  final String color;
+  final String status;
+  final int progress;
+  final String? glbUrl;
+  final String? usdzUrl;
+  final String? posterUrl;
+
+  const Product3DAsset({
+    this.color = '',
+    this.status = 'not_started',
+    this.progress = 0,
+    this.glbUrl,
+    this.usdzUrl,
+    this.posterUrl,
+  });
+
+  factory Product3DAsset.fromJson(Map<String, dynamic> json) => Product3DAsset(
+        color: json['color']?.toString() ?? '',
+        status: json['status']?.toString() ?? 'not_started',
+        progress: _asInt(json['progress']) ?? 0,
+        glbUrl: json['model_glb_url']?.toString(),
+        usdzUrl: json['model_usdz_url']?.toString(),
+        posterUrl: json['poster_url']?.toString(),
+      );
+}
+
 class ProductListItem {
   final int id;
   final String name;
@@ -245,6 +272,7 @@ class ProductListItem {
   final String? model3dIosUrl;
   final String? model3dPosterUrl;
   final String arGenerationStatus;
+  final List<Product3DAsset> arAssets;
 
   ProductListItem({
     required this.id,
@@ -278,7 +306,30 @@ class ProductListItem {
     this.model3dIosUrl,
     this.model3dPosterUrl,
     this.arGenerationStatus = 'not_started',
+    this.arAssets = const [],
   });
+
+  String? modelGlbForColor(String color) {
+    for (final asset in arAssets) {
+      if (asset.status == 'succeeded' &&
+          asset.color.toLowerCase() == color.trim().toLowerCase() &&
+          (asset.glbUrl?.isNotEmpty ?? false)) {
+        return asset.glbUrl;
+      }
+    }
+    return model3dUrl;
+  }
+
+  String? modelUsdzForColor(String color) {
+    for (final asset in arAssets) {
+      if (asset.status == 'succeeded' &&
+          asset.color.toLowerCase() == color.trim().toLowerCase() &&
+          (asset.usdzUrl?.isNotEmpty ?? false)) {
+        return asset.usdzUrl;
+      }
+    }
+    return model3dIosUrl;
+  }
 
   bool get onSale =>
       compareAtPrice != null &&
@@ -335,6 +386,7 @@ class ProductListItem {
         model3dIosUrl: (json['model_usdz_url'] ?? json['model_3d_ios_url'])?.toString(),
         model3dPosterUrl: json['model_3d_poster_url']?.toString(),
         arGenerationStatus: json['ar_generation_status']?.toString() ?? 'not_started',
+        arAssets: _asMapList(json['ar_assets']).map(Product3DAsset.fromJson).toList(),
       );
 }
 
@@ -450,6 +502,7 @@ class ProductDetail extends ProductListItem {
     super.model3dIosUrl,
     super.model3dPosterUrl,
     super.arGenerationStatus,
+    super.arAssets,
     required this.description,
     required this.gallery,
     this.availableSizes = const [],
