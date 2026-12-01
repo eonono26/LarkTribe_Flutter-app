@@ -791,7 +791,7 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
           if (series.isEmpty) return Text('Sales data will appear here as orders are placed.', style: AppType.bodySm(AppColors.subtext));
           return SizedBox(height: 112, child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: series.map((day) {
             final value = (day['revenue'] as num? ?? 0).toDouble();
-            final height = maxValue <= 0 ? 4.0 : (value / maxValue * 78).clamp(4.0, 78.0);
+            final height = maxValue <= 0 ? 4.0 : (value / maxValue * 78).clamp(4.0, 78.0).toDouble();
             return Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 2), child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
               Container(height: height, decoration: const BoxDecoration(color: AppColors.ink, borderRadius: BorderRadius.vertical(top: Radius.circular(3)))),
               const SizedBox(height: 5),
