@@ -800,6 +800,40 @@ class ApiService {
     return (_ok(res) as Map).cast<String, dynamic>();
   }
 
+  Future<List<Map<String, dynamic>>> vendorCoupons() async {
+    final res = await _req('GET', '/promotions/coupons/');
+    return _list(_ok(res)).whereType<Map>().map((v) => v.cast<String, dynamic>()).toList();
+  }
+
+  Future<Map<String, dynamic>> vendorSaveCoupon(Map<String, dynamic> payload, {int? id}) async {
+    final res = await _req(id == null ? 'POST' : 'PATCH', id == null ? '/promotions/coupons/' : '/promotions/coupons/$id/', body: payload);
+    return (_ok(res) as Map).cast<String, dynamic>();
+  }
+
+  Future<void> vendorDeleteCoupon(int id) async {
+    _ok(await _req('DELETE', '/promotions/coupons/$id/'));
+  }
+
+  Future<List<Map<String, dynamic>>> vendorPricingSuggestions() async {
+    final res = await _req('GET', '/ai/vendor/pricing-suggestions/');
+    return _list(_ok(res)).whereType<Map>().map((v) => v.cast<String, dynamic>()).toList();
+  }
+
+  Future<List<Map<String, dynamic>>> vendorDemandForecast() async {
+    final res = await _req('GET', '/ai/vendor/demand-forecast/');
+    return _list(_ok(res)).whereType<Map>().map((v) => v.cast<String, dynamic>()).toList();
+  }
+
+  Future<Map<String, dynamic>> vendorApplyPricingSuggestion(int productId) async {
+    final res = await _req('POST', '/ai/vendor/pricing-suggestions/$productId/apply/');
+    return (_ok(res) as Map).cast<String, dynamic>();
+  }
+
+  Future<Map<String, dynamic>> vendorRequestReorder(int productId) async {
+    final res = await _req('POST', '/ai/vendor/demand-forecast/$productId/request-reorder/');
+    return (_ok(res) as Map).cast<String, dynamic>();
+  }
+
   Future<Map<String, dynamic>> driverProfile() async {
     final res = await _req('GET', '/delivery/driver/me/');
     return (_ok(res) as Map).cast<String, dynamic>();
@@ -828,6 +862,26 @@ class ApiService {
   Future<List<Map<String, dynamic>>> adminList(String resource) async {
     final res = await _req('GET', resource);
     return _list(_ok(res)).whereType<Map>().map((v) => v.cast<String, dynamic>()).toList();
+  }
+
+  Future<dynamic> adminMutate(String method, String path, {Object? body}) async {
+    final res = await _req(method, path, body: body);
+    return _ok(res);
+  }
+
+  Future<List<Map<String, dynamic>>> adminDrivers() async {
+    final res = await _req('GET', '/delivery/admin/drivers/');
+    return _list(_ok(res)).whereType<Map>().map((v) => v.cast<String, dynamic>()).toList();
+  }
+
+  Future<Map<String, dynamic>> adminCreateDriver(Map<String, dynamic> payload) async {
+    final res = await _req('POST', '/delivery/admin/drivers/', body: payload);
+    return (_ok(res) as Map).cast<String, dynamic>();
+  }
+
+  Future<Map<String, dynamic>> adminAssignDelivery(int id, int driverId) async {
+    final res = await _req('POST', '/delivery/admin/deliveries/$id/assign/', body: {'driver_id': driverId});
+    return (_ok(res) as Map).cast<String, dynamic>();
   }
 
   Future<Map<String, dynamic>> adminAction(String path, {Object? body}) async {
