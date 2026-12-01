@@ -102,8 +102,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   void _startArStatusPolling(ProductDetail product) {
     _arPollTimer?.cancel();
-    if (product.model3dUrl?.isNotEmpty == true ||
-        !['queued', 'processing'].contains(product.arGenerationStatus)) {
+    if (!['queued', 'processing'].contains(product.arGenerationStatus)) {
       return;
     }
     _arPollTimer = Timer.periodic(const Duration(seconds: 15), (timer) async {
@@ -335,10 +334,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     return AspectRatio(
       aspectRatio: .8,
       child: Stack(fit: StackFit.expand, children: [
-        if (_show3d && p.model3dUrl != null && p.model3dUrl!.isNotEmpty)
+        if (_show3d && p.modelGlbForColor(_color)?.isNotEmpty == true)
           ModelViewer(
-            src: p.model3dUrl!,
-            iosSrc: (p.model3dIosUrl?.isNotEmpty ?? false) ? p.model3dIosUrl : null,
+            src: p.modelGlbForColor(_color)!,
+            iosSrc: p.modelUsdzForColor(_color),
             alt: p.name,
             ar: true,
             arModes: const ['scene-viewer', 'quick-look', 'webxr'],
@@ -441,7 +440,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               ),
             ),
           ),
-        if (p.model3dUrl != null && p.model3dUrl!.isNotEmpty)
+        if (p.modelGlbForColor(_color)?.isNotEmpty == true)
           Positioned(
             top: has360 ? 156 : 108,
             right: 12,
