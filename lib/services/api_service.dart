@@ -856,6 +856,16 @@ class ApiService {
     return (_ok(res) as Map).cast<String, dynamic>();
   }
 
+  Future<Map<String, dynamic>> adminAIDashboard() async {
+    final res = await _req('GET', '/ai/admin/dashboard/');
+    return (_ok(res) as Map).cast<String, dynamic>();
+  }
+
+  Future<Map<String, dynamic>> uploadSiteBranding(File logo) async {
+    final res = await _multipart('/integrations/site-branding/', fields: const {}, files: {'logo': logo});
+    return (_ok(res) as Map).cast<String, dynamic>();
+  }
+
   Future<Map<String, dynamic>> adminOverview({int days = 30}) async {
     final res = await _req('GET', '/admin-panel/overview/', query: {'days': '$days'});
     return (_ok(res) as Map).cast<String, dynamic>();
