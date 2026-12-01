@@ -307,7 +307,7 @@ class _HomeScreenState extends State<HomeScreen> {
           crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
           crossAxisSpacing: 9, mainAxisSpacing: 9, childAspectRatio: 2.9,
           children: pillars.map((pillar) => Material(
-            color: AppColors.stone100,
+            color: AppColors.paper,
             child: InkWell(onTap: pillar.onTap, child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 13),
               child: Row(children: [
