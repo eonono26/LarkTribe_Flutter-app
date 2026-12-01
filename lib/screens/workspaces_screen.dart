@@ -260,6 +260,45 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
     finally { if (mounted) setState(() => _acting = false); }
   }
 
+  Future<void> _createAdminProduct() async {
+    final name = TextEditingController();
+    final description = TextEditingController();
+    final vendor = TextEditingController();
+    final category = TextEditingController();
+    final price = TextEditingController();
+    final stock = TextEditingController(text: '0');
+    final sku = TextEditingController();
+    String gender = 'unisex';
+    final accepted = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('Create catalogue product'),
+      content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: name, decoration: const InputDecoration(labelText: 'Product name')),
+        TextField(controller: vendor, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Vendor ID')),
+        TextField(controller: category, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Category ID')),
+        TextField(controller: price, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Price (KSh)')),
+        TextField(controller: stock, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Stock')),
+        TextField(controller: sku, decoration: const InputDecoration(labelText: 'SKU')),
+        TextField(controller: description, minLines: 2, maxLines: 4, decoration: const InputDecoration(labelText: 'Description')),
+        DropdownButtonFormField<String>(value: gender, decoration: const InputDecoration(labelText: 'Gender'),
+          items: const [DropdownMenuItem(value: 'unisex', child: Text('Unisex')), DropdownMenuItem(value: 'girls', child: Text('Girls')), DropdownMenuItem(value: 'boys', child: Text('Boys'))],
+          onChanged: (v) => gender = v ?? 'unisex'),
+      ])),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Create product'))],
+    ));
+    if (accepted == true) {
+      try {
+        await ApiService.instance.adminMutate('POST', '/admin-panel/products/', body: {
+          'name': name.text.trim(), 'vendor': int.tryParse(vendor.text), 'category': int.tryParse(category.text),
+          'price': double.tryParse(price.text), 'stock': int.tryParse(stock.text), 'sku': sku.text.trim(),
+          'description': description.text.trim(), 'gender': gender, 'status': 'pending',
+        });
+        await _loadAdminSection('products');
+      } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()))); }
+    }
+    name.dispose(); description.dispose(); vendor.dispose(); category.dispose(); price.dispose(); stock.dispose(); sku.dispose();
+  }
+
   Future<void> _createAdminRecord() async {
     final title = TextEditingController();
     final slug = TextEditingController();
@@ -743,8 +782,32 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
           _metric('Customers', '${(_admin['totals'] as Map?)?['customers'] ?? 0}'),
           _metric('Products', '${(_admin['totals'] as Map?)?['products'] ?? 0}'),
         ]),
+        const SizedBox(height: 18),
+        Text('SALES PERFORMANCE', style: AppType.labelCaps(AppColors.ink)),
         const SizedBox(height: 10),
-        const Text('Choose a workspace section above to load live records.'),
+        Builder(builder: (context) {
+          final series = (_admin['sales_by_day'] as List? ?? const []).take(14).toList();
+          final maxValue = series.fold<double>(0, (m, e) => (e['revenue'] as num? ?? 0).toDouble() > m ? (e['revenue'] as num).toDouble() : m);
+          if (series.isEmpty) return Text('Sales data will appear here as orders are placed.', style: AppType.bodySm(AppColors.subtext));
+          return SizedBox(height: 112, child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: series.map((day) {
+            final value = (day['revenue'] as num? ?? 0).toDouble();
+            final height = maxValue <= 0 ? 4.0 : (value / maxValue * 78).clamp(4.0, 78.0);
+            return Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 2), child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+              Container(height: height, decoration: const BoxDecoration(color: AppColors.ink, borderRadius: BorderRadius.vertical(top: Radius.circular(3)))),
+              const SizedBox(height: 5),
+              Text((day['date']?.toString() ?? '').length >= 10 ? day['date'].toString().substring(8, 10) : '', style: AppType.labelBadge(AppColors.subtext).copyWith(fontSize: 8)),
+            ])));
+          }).toList()));
+        }),
+        const SizedBox(height: 18),
+        Text('RECENT ORDERS', style: AppType.labelCaps(AppColors.ink)),
+        for (final order in (_admin['recent_orders'] as List? ?? const []).take(5))
+          ListTile(dense: true, contentPadding: EdgeInsets.zero,
+            title: Text(order['order_number']?.toString() ?? 'Order'),
+            subtitle: Text('${order['shipping_name'] ?? ''} · ${order['status'] ?? ''}'),
+            trailing: Text('KSh ${order['total'] ?? ''}', style: AppType.labelBadge(AppColors.ink))),
+        const SizedBox(height: 10),
+        const Text('Choose a workspace section above to manage live records.'),
       ] else if (_adminSection == 'ai insights') ...[
         Text('CUSTOMER SEGMENTS', style: AppType.labelCaps(AppColors.ink)),
         Text((_adminAi['customer_segments'] ?? {}).toString(), style: AppType.bodyMd(AppColors.ink)),
@@ -770,6 +833,7 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
         }),
       ] else ...[
         if (_adminSection == 'drivers') Align(alignment: Alignment.centerRight, child: OutlinedButton.icon(onPressed: _createDriver, icon: const Icon(Icons.add), label: const Text('Create driver'))),
+        if (_adminSection == 'products') Align(alignment: Alignment.centerRight, child: OutlinedButton.icon(onPressed: _createAdminProduct, icon: const Icon(Icons.add), label: const Text('Create product'))),
         if (['departments','categories','brands','age groups','promotions','campaigns','videos'].contains(_adminSection)) Align(alignment: Alignment.centerRight, child: OutlinedButton.icon(onPressed: _createAdminRecord, icon: const Icon(Icons.add), label: const Text('Create new'))),
         Text('${_adminRows.length} records', style: AppType.bodySm(AppColors.subtext)),
         for (final row in _adminRows) Card(color: Colors.white, child: ListTile(
