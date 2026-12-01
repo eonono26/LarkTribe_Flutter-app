@@ -787,8 +787,8 @@ class ApiService {
     _ok(await _req('DELETE', '/catalog/my-products/$id/'));
   }
 
-  Future<Map<String, dynamic>> vendorUploadProductImage(int productId, File file, {bool primary = false}) async {
-    final res = await _multipart('/catalog/my-products/$productId/images/', fields: {'is_primary': '$primary'}, files: {'image': file});
+  Future<Map<String, dynamic>> vendorUploadProductImage(int productId, File file, {bool primary = false, String view = 'front', String color = ''}) async {
+    final res = await _multipart('/catalog/my-products/$productId/images/', fields: {'is_primary': '$primary', 'view': view, 'color': color}, files: {'image': file});
     return (_ok(res, "Couldn't upload this product image.") as Map).cast<String, dynamic>();
   }
 
