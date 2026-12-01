@@ -387,6 +387,12 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
   Future<void> _createAdminProduct() async {
     final name = TextEditingController();
     final description = TextEditingController();
+    final features = TextEditingController();
+    final materials = TextEditingController();
+    final care = TextEditingController();
+    final compare = TextEditingController();
+    final brand = TextEditingController();
+    final ageGroups = TextEditingController();
     final vendor = TextEditingController();
     final category = TextEditingController();
     final price = TextEditingController();
@@ -399,10 +405,16 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
         TextField(controller: name, decoration: const InputDecoration(labelText: 'Product name')),
         TextField(controller: vendor, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Vendor ID')),
         TextField(controller: category, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Category ID')),
+        TextField(controller: brand, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Brand ID (optional)')),
+        TextField(controller: ageGroups, decoration: const InputDecoration(labelText: 'Age group IDs (comma separated)')),
         TextField(controller: price, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Price (KSh)')),
+        TextField(controller: compare, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Compare-at price')),
         TextField(controller: stock, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Stock')),
         TextField(controller: sku, decoration: const InputDecoration(labelText: 'SKU')),
         TextField(controller: description, minLines: 2, maxLines: 4, decoration: const InputDecoration(labelText: 'Description')),
+        TextField(controller: features, minLines: 2, maxLines: 4, decoration: const InputDecoration(labelText: 'Features (one per line)')),
+        TextField(controller: materials, decoration: const InputDecoration(labelText: 'Materials')),
+        TextField(controller: care, decoration: const InputDecoration(labelText: 'Care instructions')),
         DropdownButtonFormField<String>(value: gender, decoration: const InputDecoration(labelText: 'Gender'),
           items: const [DropdownMenuItem(value: 'unisex', child: Text('Unisex')), DropdownMenuItem(value: 'girls', child: Text('Girls')), DropdownMenuItem(value: 'boys', child: Text('Boys'))],
           onChanged: (v) => gender = v ?? 'unisex'),
@@ -414,13 +426,16 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
       try {
         await ApiService.instance.adminMutate('POST', '/admin-panel/products/', body: {
           'name': name.text.trim(), 'vendor': int.tryParse(vendor.text), 'category': int.tryParse(category.text),
-          'price': double.tryParse(price.text), 'stock': int.tryParse(stock.text), 'sku': sku.text.trim(),
-          'description': description.text.trim(), 'gender': gender, 'status': 'pending',
+          'price': double.tryParse(price.text), 'compare_at_price': compare.text.trim().isEmpty ? null : double.tryParse(compare.text),
+          'stock': int.tryParse(stock.text), 'sku': sku.text.trim(), 'brand': brand.text.trim().isEmpty ? null : int.tryParse(brand.text),
+          'age_groups': ageGroups.text.split(',').map((v) => int.tryParse(v.trim())).whereType<int>().toList(),
+          'description': description.text.trim(), 'features': features.text.split('\n').map((v) => v.trim()).where((v) => v.isNotEmpty).toList(),
+          'materials': materials.text.trim(), 'care_instructions': care.text.trim(), 'gender': gender, 'status': 'pending',
         });
         await _loadAdminSection('products');
       } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()))); }
     }
-    name.dispose(); description.dispose(); vendor.dispose(); category.dispose(); price.dispose(); stock.dispose(); sku.dispose();
+    name.dispose(); description.dispose(); features.dispose(); materials.dispose(); care.dispose(); compare.dispose(); brand.dispose(); ageGroups.dispose(); vendor.dispose(); category.dispose(); price.dispose(); stock.dispose(); sku.dispose();
   }
 
   Future<void> _createAdminRecord() async {
