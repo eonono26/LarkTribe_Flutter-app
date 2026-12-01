@@ -756,8 +756,10 @@ class ApiService {
   // the Django API; these helpers never elevate a customer session.
   // ------------------------------------------------------------------
 
-  Future<Map<String, dynamic>> vendorApply({required String storeName, required String slug, String description = ''}) async {
-    final res = await _req('POST', '/vendors/apply/', body: {'store_name': storeName, 'slug': slug, 'description': description});
+  Future<Map<String, dynamic>> vendorApply({required String storeName, required String slug, String description = '', File? logo}) async {
+    final res = logo == null
+      ? await _req('POST', '/vendors/apply/', body: {'store_name': storeName, 'slug': slug, 'description': description})
+      : await _multipart('/vendors/apply/', fields: {'store_name': storeName, 'slug': slug, 'description': description}, files: {'logo': logo});
     return (_ok(res, "Couldn't submit your vendor application.") as Map).cast<String, dynamic>();
   }
 
