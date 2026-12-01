@@ -330,6 +330,46 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
   Future<void> _adminRowAction(Map<String, dynamic> row, String action) async {
     final id = (row['id'] as num?)?.toInt();
     if (id == null) return;
+    if (action == 'edit' && ['products','departments','categories','brands','age groups'].contains(_adminSection)) {
+      final name = TextEditingController(text: row['name']?.toString() ?? '');
+      final slug = TextEditingController(text: row['slug']?.toString() ?? '');
+      final description = TextEditingController(text: row['description']?.toString() ?? '');
+      final price = TextEditingController(text: row['price']?.toString() ?? '');
+      final stock = TextEditingController(text: row['stock']?.toString() ?? '');
+      final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+        title: const Text('Edit record'),
+        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: name, decoration: const InputDecoration(labelText: 'Name')),
+          if (_adminSection != 'products') TextField(controller: slug, decoration: const InputDecoration(labelText: 'Slug')),
+          if (_adminSection != 'products') TextField(controller: description, minLines: 2, maxLines: 4, decoration: const InputDecoration(labelText: 'Description')),
+          if (_adminSection == 'products') TextField(controller: price, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Price')),
+          if (_adminSection == 'products') TextField(controller: stock, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Stock')),
+        ])),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save'))],
+      ));
+      if (ok == true) {
+        final endpoint = _adminSection == 'age groups' ? 'age-groups' : _adminSection;
+        final payload = <String, dynamic>{'name': name.text.trim()};
+        if (_adminSection != 'products') { payload['slug'] = slug.text.trim(); payload['description'] = description.text.trim(); }
+        if (_adminSection == 'products') { payload['price'] = double.tryParse(price.text); payload['stock'] = int.tryParse(stock.text); }
+        await ApiService.instance.adminMutate('PATCH', '/admin-panel/$endpoint/$id/', body: payload);
+        await _loadAdminSection(_adminSection);
+      }
+      name.dispose(); slug.dispose(); description.dispose(); price.dispose(); stock.dispose();
+      return;
+    }
+    if (action == 'media' && ['products','departments','categories','brands','age groups'].contains(_adminSection)) {
+      final x = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 88, maxWidth: 1800);
+      if (x == null) return;
+      final endpoint = _adminSection == 'age groups' ? 'age-groups' : _adminSection;
+      final isProduct = _adminSection == 'products';
+      final path = isProduct ? '/admin-panel/products/$id/images/' : '/admin-panel/$endpoint/$id/media/';
+      await ApiService.instance.adminUploadFile(path, File(x.path), field: isProduct ? 'image' : 'file',
+        fields: {'is_primary': 'true'});
+      await _loadAdminSection(_adminSection);
+      return;
+    }
     if (_adminSection == 'vendors') {
       await _adminAction('/vendors/admin/$id/$action/');
     } else if (_adminSection == 'products') {
@@ -721,6 +761,8 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
               if (_adminSection == 'products') return const [
                 PopupMenuItem(value: 'approve', child: Text('Approve product')),
                 PopupMenuItem(value: 'reject', child: Text('Reject product')),
+                PopupMenuItem(value: 'edit', child: Text('Edit product')),
+                PopupMenuItem(value: 'media', child: Text('Upload product image')),
               ];
               if (_adminSection == 'orders') return const [PopupMenuItem(value: 'status', child: Text('Change order status'))];
               if (_adminSection == 'support') return const [
@@ -731,7 +773,7 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
       if (_adminSection == 'drivers') return const [PopupMenuItem(value: 'toggle', child: Text('Activate / deactivate driver'))];
               if (['promotions','campaigns','videos'].contains(_adminSection)) return const [PopupMenuItem(value: 'toggle', child: Text('Toggle active'))];
               if (_adminSection == 'users') return const [PopupMenuItem(value: 'toggle', child: Text('Activate / deactivate'))];
-              return const [PopupMenuItem(value: 'toggle', child: Text('Activate / deactivate'))];
+              return const [PopupMenuItem(value: 'edit', child: Text('Edit details')), PopupMenuItem(value: 'media', child: Text('Upload image')), PopupMenuItem(value: 'toggle', child: Text('Activate / deactivate'))];
             },
           ),
         )),
