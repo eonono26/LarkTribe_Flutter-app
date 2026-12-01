@@ -360,7 +360,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   width: 62, height: 62, padding: const EdgeInsets.all(2),
                   decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: AppColors.goldDeep, width: 1.4)),
                   child: ClipOval(child: image == null || image.isEmpty
-                    ? Container(color: AppColors.stone100, child: const Icon(Icons.auto_awesome_outlined, color: AppColors.ink))
+                    ? Container(color: AppColors.paper, child: const Icon(Icons.auto_awesome_outlined, color: AppColors.ink))
                     : NetImage(image, fit: BoxFit.cover)),
                 ),
                 const SizedBox(height: 7),
