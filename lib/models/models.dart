@@ -420,10 +420,6 @@ class ProductDetail extends ProductListItem {
   final String careInstructions;
   final SizeGuide? sizeGuide;
   final List<ProductSpinFrame> spinFrames;
-  final String? model3dUrl;
-  final String? model3dIosUrl;
-  final String? model3dPosterUrl;
-
   /// Plain URLs, in gallery order (kept for older call sites).
   List<String> get images => gallery.map((g) => g.url).toList();
 
@@ -450,6 +446,9 @@ class ProductDetail extends ProductListItem {
     super.updatedAt,
     super.backImageUrl,
     super.has3dModel,
+    super.model3dUrl,
+    super.model3dIosUrl,
+    super.model3dPosterUrl,
     super.arGenerationStatus,
     required this.description,
     required this.gallery,
@@ -462,9 +461,6 @@ class ProductDetail extends ProductListItem {
     this.careInstructions = '',
     this.sizeGuide,
     this.spinFrames = const [],
-    this.model3dUrl,
-    this.model3dIosUrl,
-    this.model3dPosterUrl,
   }) : super(
           imageUrl: gallery.isNotEmpty ? gallery.first.url : null,
           needsSize: variants.any((v) => v.size.isNotEmpty),
