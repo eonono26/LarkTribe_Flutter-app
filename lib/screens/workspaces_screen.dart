@@ -410,8 +410,15 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
           TextField(controller: extra2, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Minimum age in years')),
           TextField(controller: priceOrPercent, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Maximum age in years (optional)')),
         ],
-        if (isCoupon) TextField(controller: priceOrPercent, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Percent off')),
-        if (isCampaign) TextField(controller: extra, decoration: const InputDecoration(labelText: 'Destination link (optional)')),
+        if (isCoupon) ...[
+          TextField(controller: priceOrPercent, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Percent off (optional)')),
+          TextField(controller: extra, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Amount off in KSh (optional)')),
+          TextField(controller: extra2, decoration: const InputDecoration(labelText: 'Valid until YYYY-MM-DD (optional)')),
+        ],
+        if (isCampaign) ...[
+          TextField(controller: extra, decoration: const InputDecoration(labelText: 'Destination link (optional)')),
+          OutlinedButton.icon(onPressed: () async { final x = await filePicker.pickImage(source: ImageSource.gallery, imageQuality: 88); if (x != null) upload = File(x.path); }, icon: const Icon(Icons.image_outlined), label: const Text('Choose campaign image (optional)')),
+        ],
         if (isVideo) OutlinedButton.icon(onPressed: () async {
           final x = await filePicker.pickVideo(source: ImageSource.gallery);
           if (x != null) upload = File(x.path);
@@ -448,7 +455,13 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
         break;
       case 'promotions':
         path = '/promotions/coupons/';
-        payload.addAll({'code': title.text.trim().toUpperCase(), 'percent_off': int.tryParse(priceOrPercent.text), 'active': true, 'is_public': true});
+        final percent = int.tryParse(priceOrPercent.text);
+        final amount = double.tryParse(extra.text);
+        if ((percent == null && amount == null) || (percent != null && amount != null)) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enter either a percentage or a fixed amount discount.')));
+          title.dispose(); slug.dispose(); description.dispose(); extra.dispose(); extra2.dispose(); priceOrPercent.dispose(); return;
+        }
+        payload.addAll({'code': title.text.trim().toUpperCase(), if (percent != null) 'percent_off': percent, if (amount != null) 'amount_off': amount, if (extra2.text.trim().isNotEmpty) 'valid_until': DateTime.parse(extra2.text.trim()).toIso8601String(), 'active': true, 'is_public': true});
         break;
       case 'campaigns':
         path = '/promotions/campaigns/';
@@ -459,8 +472,12 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
         break;
     }
     try {
-      if (isVideo && upload != null) {
-        await ApiService.instance.adminUploadFile(path, upload!, field: 'video', fields: {'title': title.text.trim(), 'active': 'true'});
+      if (isVideo && upload == null) throw Exception('Choose a video file before creating the showcase video.');
+      if ((isVideo || isCampaign) && upload != null) {
+        final fields = isVideo
+          ? {'title': title.text.trim(), 'active': 'true'}
+          : {'title': title.text.trim(), 'description': description.text.trim(), 'placement': 'homepage_banner', 'style': 'hero', 'cta_label': 'Shop now', 'link_url': extra.text.trim(), 'active': 'true'};
+        await ApiService.instance.adminUploadFile(path, upload!, field: isVideo ? 'video' : 'image', fields: fields);
       } else {
         await ApiService.instance.adminMutate('POST', path, body: payload);
       }
