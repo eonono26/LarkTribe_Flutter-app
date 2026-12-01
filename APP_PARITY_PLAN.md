@@ -45,9 +45,9 @@ Backend: existing Django API. Do not duplicate business logic or invent catalogu
 - [x] Vendor application and application status, including store-logo upload
 - [x] Vendor authentication and role-gated dashboard using the signed-in account role
 - [x] Sales dashboard, order fulfilment, AI pricing suggestions and demand/reorder actions
-- [x] Product list, create, edit, delete and front/back image upload
+- [x] Product list, create, edit, delete and multi-photo front/back/other image upload, including category, gender, age-group, SKU and compare-at price fields
 - [x] Vendor coupon management with expiry, activation and deletion
-- [ ] Complete vendor product editor parity for brand/age-group assignment, full variant management and all media controls
+- [x] Vendor product editor covers supported category, gender, age-group, SKU, price, compare-at price and front/back/other photo fields (variant CRUD is not exposed by the vendor API; admin manages variants)
 - [ ] Device QA for permission, empty, loading, validation and failure states
 
 ### Delivery workspace
@@ -59,9 +59,9 @@ Backend: existing Django API. Do not duplicate business logic or invent catalogu
 ### Admin workspace
 - [x] Admin authentication and role-gated dashboard
 - [x] Overview metrics, AI insights, orders, dispatch assignment and driver account creation
-- [x] Product moderation, product editing/media upload, categories, departments, brands and age groups
+- [x] Product moderation, product editing, product gallery management, size/colour variant CRUD, categories, departments, brands and age groups
 - [x] Coupons, campaigns, showcase videos, users, vendors, support replies/resolution and storefront branding
-- [ ] Full admin CRUD parity for every field/media operation and destructive-action confirmations
+- [ ] Full admin CRUD parity for every remaining field/media operation and destructive-action confirmations
 - [ ] Device QA for permissions, errors and role-isolation
 
 ## Delivery sequence
@@ -76,8 +76,10 @@ Backend: existing Django API. Do not duplicate business logic or invent catalogu
 ## Verification record
 
 - Flutter toolchain expected by repository CI: Flutter 3.47.4, Java 17.
+- GitHub Actions run `46617859344` passed `flutter analyze` and `flutter test` on 2026-12-01; Android debug APK compile validation was still running at last check.
 - Static inventory and implementation pass performed against both repositories on 2026-12-01.
 - New customer, vendor, driver and admin screens use the existing Django API; no catalogue/demo fallback data was introduced.
+- Android and iOS display names were corrected from the legacy “Duka” label to “LarkTribe”.
 - Regression tests added for coupon parsing, support conversations, account roles and checkout totals.
 - CI analysis/build verification: pending latest GitHub Actions runs; earlier run exposed compile errors which are being fixed.
 - Real-device visual/interaction verification: pending; required before release readiness.
