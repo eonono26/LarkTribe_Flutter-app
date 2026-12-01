@@ -191,8 +191,8 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
     final categoryId = _selectedCategoryId ?? int.tryParse(_productCategory.text.trim());
     final price = double.tryParse(_productPrice.text.trim());
     final stock = int.tryParse(_productStock.text.trim());
-    if (_productName.text.trim().isEmpty || categoryId == null || price == null || stock == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enter a product name, category ID, valid price and stock.')));
+    if (_productName.text.trim().isEmpty || categoryId == null || price == null || stock == null || _productSku.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enter a product name, category, valid price, stock and unique SKU.')));
       return;
     }
     setState(() => _acting = true);
