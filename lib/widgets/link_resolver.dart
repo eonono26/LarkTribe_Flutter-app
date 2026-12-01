@@ -18,6 +18,11 @@ import '../screens/notifications_screen.dart';
 import '../screens/wishlist_screen.dart';
 import '../screens/catalog_screen.dart';
 import '../screens/brands_screen.dart';
+import '../screens/brand_detail_screen.dart';
+import '../screens/search_screen.dart';
+import '../screens/cart_screen.dart';
+import '../screens/checkout_screen.dart';
+import '../screens/login_screen.dart';
 import '../screens/info/about_screen.dart';
 import '../screens/info/contact_screen.dart';
 import '../screens/info/delivery_screen.dart';
@@ -52,7 +57,24 @@ Future<void> openLink(BuildContext context, String? link) async {
     return;
   }
   if (segments[0] == 'brand' && segments.length > 1) {
-    Navigator.push(context, MaterialPageRoute(builder: (_) => ProductListScreen(title: 'Brand', brandSlug: segments[1])));
+    final id = int.tryParse(segments[1]);
+    if (id != null) Navigator.push(context, MaterialPageRoute(builder: (_) => BrandDetailScreen(brandId: id)));
+    return;
+  }
+  if (segments[0] == 'search') {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => SearchScreen(initialQuery: Uri.tryParse(link)?.queryParameters['q'])));
+    return;
+  }
+  if (segments[0] == 'cart') {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => const CartScreen()));
+    return;
+  }
+  if (segments[0] == 'checkout') {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => const CheckoutScreen()));
+    return;
+  }
+  if (segments[0] == 'login' || segments[0] == 'register') {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => const LoginScreen()));
     return;
   }
   if (segments[0] == 'showroom') {
