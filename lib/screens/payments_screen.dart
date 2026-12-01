@@ -5,7 +5,6 @@ import '../theme/app_theme.dart';
 import '../widgets/auth_gate.dart';
 import '../widgets/common.dart';
 import '../widgets/form_bits.dart';
-import '../widgets/product_card.dart';
 
 /// Payment methods & offers (Stitch screen 09). Cards are display-only
 /// tokens (brand + last 4 + expiry) — full card numbers are never stored.
