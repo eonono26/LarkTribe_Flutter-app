@@ -752,6 +752,90 @@ class ApiService {
   }
 
   // ------------------------------------------------------------------
+  // Vendor, driver and admin workspaces — all role checks are enforced by
+  // the Django API; these helpers never elevate a customer session.
+  // ------------------------------------------------------------------
+
+  Future<Map<String, dynamic>> vendorApply({required String storeName, required String slug, String description = ''}) async {
+    final res = await _req('POST', '/vendors/apply/', body: {'store_name': storeName, 'slug': slug, 'description': description});
+    return (_ok(res, "Couldn't submit your vendor application.") as Map).cast<String, dynamic>();
+  }
+
+  Future<Map<String, dynamic>> vendorProfile() async {
+    final res = await _req('GET', '/vendors/me/');
+    return (_ok(res) as Map).cast<String, dynamic>();
+  }
+
+  Future<Map<String, dynamic>> vendorDashboard() async {
+    final res = await _req('GET', '/vendors/sales-dashboard/');
+    return (_ok(res) as Map).cast<String, dynamic>();
+  }
+
+  Future<List<Map<String, dynamic>>> vendorProducts() async {
+    final res = await _req('GET', '/catalog/my-products/');
+    return _list(_ok(res)).whereType<Map>().map((v) => v.cast<String, dynamic>()).toList();
+  }
+
+  Future<Map<String, dynamic>> vendorSaveProduct(Map<String, dynamic> payload, {int? id}) async {
+    final res = await _req(id == null ? 'POST' : 'PATCH', id == null ? '/catalog/my-products/' : '/catalog/my-products/$id/', body: payload);
+    return (_ok(res, "Couldn't save this product.") as Map).cast<String, dynamic>();
+  }
+
+  Future<void> vendorDeleteProduct(int id) async {
+    _ok(await _req('DELETE', '/catalog/my-products/$id/'));
+  }
+
+  Future<Map<String, dynamic>> vendorUploadProductImage(int productId, File file, {bool primary = false}) async {
+    final res = await _multipart('/catalog/my-products/$productId/images/', fields: {'is_primary': '$primary'}, files: {'image': file});
+    return (_ok(res, "Couldn't upload this product image.") as Map).cast<String, dynamic>();
+  }
+
+  Future<List<Map<String, dynamic>>> vendorOrderItems() async {
+    final res = await _req('GET', '/orders/vendor-items/');
+    return _list(_ok(res)).whereType<Map>().map((v) => v.cast<String, dynamic>()).toList();
+  }
+
+  Future<Map<String, dynamic>> vendorUpdateOrderItem(int id, String status) async {
+    final res = await _req('PATCH', '/orders/vendor-items/$id/', body: {'fulfillment_status': status});
+    return (_ok(res) as Map).cast<String, dynamic>();
+  }
+
+  Future<Map<String, dynamic>> driverProfile() async {
+    final res = await _req('GET', '/delivery/driver/me/');
+    return (_ok(res) as Map).cast<String, dynamic>();
+  }
+
+  Future<Map<String, dynamic>> driverUpdate(Map<String, dynamic> payload) async {
+    final res = await _req('PATCH', '/delivery/driver/me/', body: payload);
+    return (_ok(res) as Map).cast<String, dynamic>();
+  }
+
+  Future<List<Map<String, dynamic>>> driverDeliveries({String scope = 'mine'}) async {
+    final res = await _req('GET', '/delivery/driver/deliveries/', query: {'scope': scope});
+    return _list(_ok(res)).whereType<Map>().map((v) => v.cast<String, dynamic>()).toList();
+  }
+
+  Future<Map<String, dynamic>> driverAction(int id, String action) async {
+    final res = await _req('POST', '/delivery/driver/deliveries/$id/$action/');
+    return (_ok(res) as Map).cast<String, dynamic>();
+  }
+
+  Future<Map<String, dynamic>> adminOverview({int days = 30}) async {
+    final res = await _req('GET', '/admin-panel/overview/', query: {'days': '$days'});
+    return (_ok(res) as Map).cast<String, dynamic>();
+  }
+
+  Future<List<Map<String, dynamic>>> adminList(String resource) async {
+    final res = await _req('GET', resource);
+    return _list(_ok(res)).whereType<Map>().map((v) => v.cast<String, dynamic>()).toList();
+  }
+
+  Future<Map<String, dynamic>> adminAction(String path, {Object? body}) async {
+    final res = await _req('POST', path, body: body);
+    return (_ok(res) as Map).cast<String, dynamic>();
+  }
+
+  // ------------------------------------------------------------------
   // Orders & delivery
   // ------------------------------------------------------------------
 
