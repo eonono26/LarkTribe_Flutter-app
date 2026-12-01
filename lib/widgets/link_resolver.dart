@@ -10,6 +10,7 @@ import '../screens/coupons_screen.dart';
 import '../screens/support_screen.dart';
 import '../screens/try_on_looks_screen.dart';
 import '../screens/workspaces_screen.dart';
+import '../screens/account_screen.dart';
 import '../screens/orders_screen.dart';
 import '../screens/addresses_screen.dart';
 import '../screens/payments_screen.dart';
@@ -70,6 +71,10 @@ Future<void> openLink(BuildContext context, String? link) async {
     Navigator.push(context, MaterialPageRoute(builder: (_) => const TryOnLooksScreen()));
     return;
   }
+  if (segments[0] == 'shop' && segments.length >= 3 && segments[1] == 'age') {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => ProductListScreen(title: 'Shop by age', ageGroupSlug: segments[2])));
+    return;
+  }
   if (segments[0] == 'shop') {
     Navigator.push(context, MaterialPageRoute(builder: (_) => const CatalogScreen()));
     return;
@@ -78,8 +83,33 @@ Future<void> openLink(BuildContext context, String? link) async {
     Navigator.push(context, MaterialPageRoute(builder: (_) => const BrandsScreen()));
     return;
   }
-  if (segments[0] == 'vendor' || segments[0] == 'driver' || segments[0] == 'admin') {
+  if (segments[0] == 'admin') {
+    final section = segments.length < 2 ? 'overview' : switch (segments[1]) {
+      'insights' => 'ai insights',
+      'age-groups' => 'age groups',
+      'branding' => 'branding',
+      'dispatch' => 'dispatch',
+      'drivers' => 'drivers',
+      'products' => 'products',
+      'orders' => 'orders',
+      'vendors' => 'vendors',
+      'users' => 'users',
+      'support' => 'support',
+      'promotions' => 'promotions',
+      'categories' => 'categories',
+      'departments' => 'departments',
+      'brands' => 'brands',
+      _ => 'overview',
+    };
+    Navigator.push(context, MaterialPageRoute(builder: (_) => WorkspacesScreen(initialSection: section)));
+    return;
+  }
+  if (segments[0] == 'vendor' || segments[0] == 'driver') {
     Navigator.push(context, MaterialPageRoute(builder: (_) => const WorkspacesScreen()));
+    return;
+  }
+  if (segments[0] == 'account' && segments.length == 1) {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => const AccountScreen()));
     return;
   }
   if (segments[0] == 'account' && segments.length > 1) {
