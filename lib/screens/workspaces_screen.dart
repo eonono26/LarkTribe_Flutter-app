@@ -535,28 +535,28 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
       return FutureBuilder<Map<String, dynamic>>(
         future: ApiService.instance.adminProductDetail(productId),
         builder: (ctx, snap) {
-          final variants = (snap.data?['variants'] as List? ?? const []).whereType<Map>().map((v) => v.cast<String, dynamic>()).toList();
+          final variants = (snap.data?['variants'] as List? ?? const [])
+              .whereType<Map>().map((v) => v.cast<String, dynamic>()).toList();
           return AlertDialog(
             title: const Text('Product variants'),
             content: SizedBox(width: 420, child: snap.connectionState != ConnectionState.done
               ? const Center(child: CircularProgressIndicator())
-              : Column(mainAxisSize: MainAxisSize.min, children: [
-                  DropdownButtonFormField<String>(value: view, decoration: const InputDecoration(labelText: 'Photo view'),
-                    items: const [DropdownMenuItem(value: 'front', child: Text('Front')), DropdownMenuItem(value: 'back', child: Text('Back')), DropdownMenuItem(value: 'other', child: Text('Other'))], onChanged: (v) => setLocal(() => view = v ?? 'front')),
-                  TextField(controller: color, decoration: const InputDecoration(labelText: 'Colour (optional)')),
-                  Flexible(child: ListView(shrinkWrap: true, children: [
+              : ListView(shrinkWrap: true, children: [
                   if (variants.isEmpty) const Text('No size or colour variants have been added.'),
-                  for (final v in variants) ListTile(
-                    title: Text('${v['size'] ?? ''} · ${v['color'] ?? ''}'),
-                    subtitle: Text('SKU ${v['sku_suffix'] ?? ''} · stock ${v['stock'] ?? 0}'),
-                    trailing: PopupMenuButton<String>(onSelected: (action) async {
-                      if (action == 'edit') await _editAdminVariant(productId, variant: v);
-                      if (action == 'delete') await ApiService.instance.adminMutate('DELETE', '/admin-panel/products/$productId/variants/${v['id']}/');
-                      setLocal(() {});
-                    }, itemBuilder: (_) => const [
-                      PopupMenuItem(value: 'edit', child: Text('Edit')),
-                      PopupMenuItem(value: 'delete', child: Text('Delete')),
-                    ]),
+                  for (final variant in variants) ListTile(
+                    title: Text('${variant['size'] ?? ''} · ${variant['color'] ?? ''}'),
+                    subtitle: Text('SKU ${variant['sku_suffix'] ?? ''} · stock ${variant['stock'] ?? 0}'),
+                    trailing: PopupMenuButton<String>(
+                      onSelected: (action) async {
+                        if (action == 'edit') await _editAdminVariant(productId, variant: variant);
+                        if (action == 'delete') await ApiService.instance.adminMutate('DELETE', '/admin-panel/products/$productId/variants/${variant['id']}/');
+                        setLocal(() {});
+                      },
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(value: 'edit', child: Text('Edit')),
+                        PopupMenuItem(value: 'delete', child: Text('Delete')),
+                      ],
+                    ),
                   ),
                 ])),
             actions: [
