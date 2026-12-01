@@ -39,7 +39,11 @@ import '../screens/info/terms_screen.dart';
 Future<void> openLink(BuildContext context, String? link) async {
   if (link == null || link.isEmpty || link == '#' || link == '/') return;
 
-  final path = link.startsWith('http') ? Uri.parse(link).path : link;
+  final uri = Uri.tryParse(link);
+  final isInternal = !link.startsWith('http') || uri?.host == 'larktribe.com' || uri?.host == 'www.larktribe.com';
+  if (!isInternal) { if (uri != null) await launchUrl(uri, mode: LaunchMode.externalApplication); return; }
+  final path = uri?.path ?? link;
+  final query = uri?.queryParameters ?? const <String, String>{};
   final segments = path.split('/').where((s) => s.isNotEmpty).toList();
 
   if (segments.isEmpty) return;
@@ -49,11 +53,11 @@ Future<void> openLink(BuildContext context, String? link) async {
     return;
   }
   if (segments[0] == 'category' && segments.length > 1) {
-    Navigator.push(context, MaterialPageRoute(builder: (_) => ProductListScreen(title: segments[1], departmentSlug: segments[1])));
+    Navigator.push(context, MaterialPageRoute(builder: (_) => ProductListScreen(title: segments[1], departmentSlug: segments[1], gender: query['gender'], stage: query['stage'], ordering: query['ordering'])));
     return;
   }
   if (segments[0] == 'categories' && segments.length > 1) {
-    Navigator.push(context, MaterialPageRoute(builder: (_) => ProductListScreen(title: segments[1], categorySlug: segments[1])));
+    Navigator.push(context, MaterialPageRoute(builder: (_) => ProductListScreen(title: segments[1], categorySlug: segments[1], gender: query['gender'], ordering: query['ordering'])));
     return;
   }
   if (segments[0] == 'brand' && segments.length > 1) {
@@ -62,7 +66,7 @@ Future<void> openLink(BuildContext context, String? link) async {
     return;
   }
   if (segments[0] == 'search') {
-    Navigator.push(context, MaterialPageRoute(builder: (_) => SearchScreen(initialQuery: Uri.tryParse(link)?.queryParameters['q'])));
+    Navigator.push(context, MaterialPageRoute(builder: (_) => SearchScreen(initialQuery: query['q'])));
     return;
   }
   if (segments[0] == 'cart') {
@@ -98,7 +102,13 @@ Future<void> openLink(BuildContext context, String? link) async {
     return;
   }
   if (segments[0] == 'shop') {
-    Navigator.push(context, MaterialPageRoute(builder: (_) => const CatalogScreen()));
+    final department = query['department'];
+    final category = query['category'];
+    if (department != null || category != null) {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => ProductListScreen(title: department ?? category ?? 'Shop', departmentSlug: department, categorySlug: category, gender: query['gender'], stage: query['stage'], ageGroupSlug: query['age_group'], ordering: query['ordering'])));
+    } else {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => const CatalogScreen()));
+    }
     return;
   }
   if (segments[0] == 'brands') {
@@ -160,6 +170,7 @@ Future<void> openLink(BuildContext context, String? link) async {
     'privacy': const PrivacyScreen(),
     'returns': const ReturnsScreen(),
     'terms': const TermsScreen(),
+    'download': const AboutScreen(),
   };
   if (infoScreens.containsKey(segments[0])) {
     Navigator.push(context, MaterialPageRoute(builder: (_) => infoScreens[segments[0]]!));
@@ -170,8 +181,5 @@ Future<void> openLink(BuildContext context, String? link) async {
     return;
   }
 
-  if (link.startsWith('http')) {
-    final uri = Uri.tryParse(link);
-    if (uri != null) await launchUrl(uri, mode: LaunchMode.externalApplication);
-  }
+  if (uri != null && link.startsWith('http')) await launchUrl(uri, mode: LaunchMode.externalApplication);
 }
