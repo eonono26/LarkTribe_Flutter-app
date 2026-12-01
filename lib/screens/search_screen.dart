@@ -116,8 +116,8 @@ class _SearchScreenState extends State<SearchScreen> {
             onChanged: (_) => setState(() {}),
           ),
         ),
+        actions: [IconButton(tooltip: 'Search by photo', onPressed: _loading ? null : _searchByImage, icon: const Icon(Icons.camera_alt_outlined)), const SizedBox(width: 8)],
       ),
-      actions: [IconButton(tooltip: 'Search by photo', onPressed: _loading ? null : _searchByImage, icon: const Icon(Icons.camera_alt_outlined)), const SizedBox(width: 8)],
       body: _loading
           ? const Padding(padding: EdgeInsets.only(top: 24), child: ProductGridSkeleton())
           : _error
