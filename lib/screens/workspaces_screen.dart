@@ -1060,9 +1060,8 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
         Text('TOP CITIES', style: AppType.labelCaps(AppColors.ink)),
         for (final city in (_adminAi['top_cities'] as List? ?? const []))
           ListTile(title: Text(city['city']?.toString() ?? 'Unknown'), subtitle: Text('${city['visits'] ?? 0} visits · ${city['shoppers'] ?? 0} shoppers')),
-        final forecast = (_adminAi['sales_forecast'] as Map?) ?? const {};
         Text('SALES FORECAST', style: AppType.labelCaps(AppColors.ink)),
-        Text('Projected next week · KSh ${forecast['projected_next_week_revenue'] ?? 0}', style: AppType.headlineSm(AppColors.ink)),
+        Text('Projected next week · KSh ${((_adminAi['sales_forecast'] as Map?)?['projected_next_week_revenue'] ?? 0)}', style: AppType.headlineSm(AppColors.ink)),
         const SizedBox(height: 14),
         Text('AT-RISK CUSTOMERS', style: AppType.labelCaps(AppColors.ink)),
         for (final customer in (_adminAi['at_risk_customers'] as List? ?? const []).take(6))
