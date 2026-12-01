@@ -31,9 +31,9 @@ Backend: existing Django API. Do not duplicate business logic or invent catalogu
 ## Website parity gaps to close
 
 ### Customer storefront
-- [ ] Dedicated Deals page with live campaigns, coupon eligibility and sale products
-- [ ] Dedicated immersive Showroom entry and complete parity for product inspection, touch rotation, zoom, front/back and add-to-bag
-- [ ] Public Lookbook / shared-look routes, including opening a shared look by token
+- [x] Dedicated Deals page with live campaigns and sale products (coupon validation remains in checkout)
+- [x] Dedicated native Showroom entry with live catalogue and interactive rack (verify all website inspection gestures and add-to-bag parity during device QA)
+- [x] Saved AI try-on lookbook, share-link controls and native shared-look viewer (platform app-link association remains to be verified)
 - [ ] Account coupon wallet and claim/redeem journey exposed as a complete screen
 - [ ] Support centre: create ticket, view ticket history/status and continue a conversation where the API supports it
 - [ ] Verify every homepage editorial section has a native equivalent or an intentional mobile-native equivalent
