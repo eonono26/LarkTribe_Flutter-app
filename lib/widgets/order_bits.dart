@@ -142,7 +142,7 @@ class RoutePanel extends StatelessWidget {
       child: Stack(children: [
         Positioned.fill(child: CustomPaint(painter: _GridPainter())),
         if (hasPoints)
-          Positioned.fill(child: CustomPaint(painter: _RoutePainter(t!)))
+          Positioned.fill(child: CustomPaint(painter: _RoutePainter(t)))
         else
           Center(
             child: Padding(
