@@ -538,7 +538,11 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
             title: const Text('Product variants'),
             content: SizedBox(width: 420, child: snap.connectionState != ConnectionState.done
               ? const Center(child: CircularProgressIndicator())
-              : ListView(shrinkWrap: true, children: [
+              : Column(mainAxisSize: MainAxisSize.min, children: [
+                  DropdownButtonFormField<String>(value: view, decoration: const InputDecoration(labelText: 'Photo view'),
+                    items: const [DropdownMenuItem(value: 'front', child: Text('Front')), DropdownMenuItem(value: 'back', child: Text('Back')), DropdownMenuItem(value: 'other', child: Text('Other'))], onChanged: (v) => setLocal(() => view = v ?? 'front')),
+                  TextField(controller: color, decoration: const InputDecoration(labelText: 'Colour (optional)')),
+                  Flexible(child: ListView(shrinkWrap: true, children: [
                   if (variants.isEmpty) const Text('No size or colour variants have been added.'),
                   for (final v in variants) ListTile(
                     title: Text('${v['size'] ?? ''} · ${v['color'] ?? ''}'),
@@ -564,6 +568,8 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
   }
 
   Future<void> _manageAdminImages(int productId) async {
+    String view = 'front';
+    final color = TextEditingController();
     await showDialog<void>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setLocal) {
       return FutureBuilder<Map<String, dynamic>>(
         future: ApiService.instance.adminProductDetail(productId),
@@ -604,6 +610,7 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
         },
       );
     }));
+    color.dispose();
   }
 
   Future<void> _adminRowAction(Map<String, dynamic> row, String action) async {
