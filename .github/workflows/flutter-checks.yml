@@ -21,7 +21,7 @@ on:
       - ".github/workflows/flutter-checks.yml"
 
 jobs:
-  android-debug-build:
+  flutter-validation:
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -47,11 +47,3 @@ jobs:
           else
             echo "No Flutter tests are currently defined."
           fi
-      - name: Build Android debug APK
-        run: flutter build apk --debug --no-pub --dart-define=API_BASE_URL=https://api.larktribe.com/api
-      - name: Upload debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: larktribe-android-debug
-          path: build/app/outputs/flutter-apk/app-debug.apk
-          if-no-files-found: error
