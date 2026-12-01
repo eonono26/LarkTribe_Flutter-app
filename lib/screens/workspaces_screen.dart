@@ -829,10 +829,10 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
         if (isCampaign) ...[
           TextField(controller: description, minLines: 2, maxLines: 4, decoration: const InputDecoration(labelText: 'Description')),
           DropdownButtonFormField<String>(value: placement, decoration: const InputDecoration(labelText: 'Placement'),
-            items: const [DropdownMenuItem(value: 'homepage_banner', child: Text('Homepage banner')), DropdownMenuItem(value: 'editorial', child: Text('Editorial')), DropdownMenuItem(value: 'department', child: Text('Department'))],
+            items: const [DropdownMenuItem(value: 'homepage_banner', child: Text('Homepage banner')), DropdownMenuItem(value: 'category_banner', child: Text('Category banner')), DropdownMenuItem(value: 'email', child: Text('Email blast')), DropdownMenuItem(value: 'push', child: Text('Push notification'))],
             onChanged: (v) => setLocal(() => placement = v ?? placement)),
           DropdownButtonFormField<String>(value: style, decoration: const InputDecoration(labelText: 'Style'),
-            items: const [DropdownMenuItem(value: 'hero', child: Text('Hero')), DropdownMenuItem(value: 'split', child: Text('Split')), DropdownMenuItem(value: 'strip', child: Text('Strip'))],
+            items: const [DropdownMenuItem(value: 'hero', child: Text('Hero')), DropdownMenuItem(value: 'split', child: Text('Split')), DropdownMenuItem(value: 'strip', child: Text('Strip')), DropdownMenuItem(value: 'countdown', child: Text('Countdown')), DropdownMenuItem(value: 'card', child: Text('Card'))],
             onChanged: (v) => setLocal(() => style = v ?? style)),
           TextField(controller: cta, decoration: const InputDecoration(labelText: 'CTA label')),
           TextField(controller: link, decoration: const InputDecoration(labelText: 'Destination URL')),
@@ -854,7 +854,7 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
           codeOrTitle.dispose(); description.dispose(); percent.dispose(); amount.dispose(); validUntil.dispose(); link.dispose(); cta.dispose(); return;
         }
         payload.addAll({'code': codeOrTitle.text.trim().toUpperCase(), if (p != null) 'percent_off': p, if (a != null) 'amount_off': a,
-          'valid_until': validUntil.text.trim().isEmpty ? null : DateTime.parse(validUntil.text.trim()).toIso8601String()});
+          'valid_until': validUntil.text.trim().isEmpty ? null : DateTime.tryParse(validUntil.text.trim())?.toIso8601String()});
       } else if (isCampaign) {
         payload.addAll({'title': codeOrTitle.text.trim(), 'description': description.text.trim(), 'placement': placement,
           'style': style, 'cta_label': cta.text.trim(), 'link_url': link.text.trim()});
