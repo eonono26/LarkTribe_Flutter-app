@@ -51,11 +51,14 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
   final _storeDescription = TextEditingController();
   final _productName = TextEditingController();
   final _productPrice = TextEditingController();
+  final _productComparePrice = TextEditingController();
   final _productStock = TextEditingController(text: '1');
   final _productDescription = TextEditingController();
   final _productCategory = TextEditingController();
-  File? _productImage;
+  List<File> _productImages = [];
   List<Category> _vendorCategories = [];
+  List<AgeGroup> _vendorAgeGroups = [];
+  final Set<int> _selectedAgeGroupIds = {};
   int? _selectedCategoryId;
   String _productGender = 'unisex';
   final _productSku = TextEditingController();
@@ -66,7 +69,7 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
   @override
   void dispose() {
     _storeName.dispose(); _storeSlug.dispose(); _storeDescription.dispose();
-    _productName.dispose(); _productPrice.dispose(); _productStock.dispose();
+    _productName.dispose(); _productPrice.dispose(); _productComparePrice.dispose(); _productStock.dispose();
     _productDescription.dispose(); _productCategory.dispose(); _productSku.dispose();
     _couponCode.dispose(); _couponPercent.dispose(); _couponAmount.dispose(); _couponExpiry.dispose();
     _locationTimer?.cancel();
@@ -99,13 +102,14 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
 
   Future<void> _loadVendor() async {
     final api = ApiService.instance;
-    final values = await Future.wait([api.vendorProfile(), api.vendorDashboard(), api.vendorProducts(), api.vendorOrderItems(), api.vendorCoupons(), api.categories()]);
+    final values = await Future.wait([api.vendorProfile(), api.vendorDashboard(), api.vendorProducts(), api.vendorOrderItems(), api.vendorCoupons(), api.categories(), api.ageGroups()]);
     _vendor = values[0] as Map<String, dynamic>;
     _vendorStats = values[1] as Map<String, dynamic>;
     _vendorProducts = values[2] as List<Map<String, dynamic>>;
     _vendorOrders = values[3] as List<Map<String, dynamic>>;
     _vendorCoupons = values[4] as List<Map<String, dynamic>>;
     _vendorCategories = values[5] as List<Category>;
+    _vendorAgeGroups = values[6] as List<AgeGroup>;
     try { _pricingSuggestions = await api.vendorPricingSuggestions(); } catch (_) { _pricingSuggestions = []; }
     try { _demandForecast = await api.vendorDemandForecast(); } catch (_) { _demandForecast = []; }
   }
@@ -196,13 +200,18 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
       final p = await ApiService.instance.vendorSaveProduct({
         'name': _productName.text.trim(), 'description': _productDescription.text.trim(),
         'category': categoryId, 'price': price, 'stock': stock, 'gender': _productGender,
+        'age_groups': _selectedAgeGroupIds.toList(),
+        if (_productComparePrice.text.trim().isNotEmpty) 'compare_at_price': double.tryParse(_productComparePrice.text.trim()),
         if (_productSku.text.trim().isNotEmpty) 'sku': _productSku.text.trim(),
       });
-      if (_productImage != null && p['id'] is num) {
-        await ApiService.instance.vendorUploadProductImage((p['id'] as num).toInt(), _productImage!, primary: true);
+      if (_productImages.isNotEmpty && p['id'] is num) {
+        final id = (p['id'] as num).toInt();
+        for (var i = 0; i < _productImages.length; i++) {
+          await ApiService.instance.vendorUploadProductImage(id, _productImages[i], primary: i == 0, view: i == 0 ? 'front' : i == 1 ? 'back' : 'other');
+        }
       }
       _productName.clear(); _productPrice.clear(); _productStock.text = '1';
-      _productDescription.clear(); _productCategory.clear(); _productSku.clear(); _selectedCategoryId = null; _productImage = null;
+      _productDescription.clear(); _productCategory.clear(); _productSku.clear(); _productComparePrice.clear(); _selectedCategoryId = null; _selectedAgeGroupIds.clear(); _productImages = [];
       await _loadVendor();
       if (mounted) setState(() {});
     } catch (e) {
@@ -210,9 +219,9 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
     } finally { if (mounted) setState(() => _acting = false); }
   }
 
-  Future<void> _pickProductImage() async {
-    final x = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 88, maxWidth: 1800);
-    if (x != null && mounted) setState(() => _productImage = File(x.path));
+  Future<void> _pickProductImages() async {
+    final files = await ImagePicker().pickMultiImage(imageQuality: 88, maxWidth: 1800);
+    if (mounted) setState(() => _productImages = files.map((x) => File(x.path)).toList());
   }
 
   Future<void> _driverLocation() async {
@@ -541,11 +550,19 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
         onChanged: (value) => setState(() => _productGender = value ?? 'unisex'),
       ),
       const SizedBox(height: 10),
-      _field(_productSku, 'SKU (optional)'),
+      _field(_productSku, 'SKU (unique)'),
+      if (_vendorAgeGroups.isNotEmpty) ...[
+        Text('AGE GROUPS', style: AppType.labelCaps(AppColors.ink)),
+        Wrap(spacing: 6, runSpacing: 6, children: _vendorAgeGroups.map((age) => FilterChip(
+          label: Text(age.name), selected: _selectedAgeGroupIds.contains(age.id),
+          onSelected: (selected) => setState(() { if (selected) { _selectedAgeGroupIds.add(age.id); } else { _selectedAgeGroupIds.remove(age.id); } }),
+        )).toList()),
+      ],
       _field(_productPrice, 'Price (KSh)', type: const TextInputType.numberWithOptions(decimal: true)),
+      _field(_productComparePrice, 'Compare-at price (optional)', type: const TextInputType.numberWithOptions(decimal: true)),
       _field(_productStock, 'Stock quantity', type: TextInputType.number),
       _field(_productDescription, 'Description', lines: 3),
-      OutlinedButton.icon(onPressed: _pickProductImage, icon: const Icon(Icons.image_outlined), label: Text(_productImage == null ? 'Choose product image' : 'Image selected')),
+      OutlinedButton.icon(onPressed: _pickProductImages, icon: const Icon(Icons.image_outlined), label: Text(_productImages.isEmpty ? 'Choose product photos' : '${_productImages.length} photos selected (front, back, more)')),
       const SizedBox(height: 8),
       InkButton('Create product', loading: _acting, onPressed: _acting || status != 'approved' ? null : _createProduct),
       const SizedBox(height: 24),
