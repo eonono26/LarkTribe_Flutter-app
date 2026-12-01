@@ -574,33 +574,53 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
       return FutureBuilder<Map<String, dynamic>>(
         future: ApiService.instance.adminProductDetail(productId),
         builder: (ctx, snap) {
-          final images = (snap.data?['images'] as List? ?? const []).whereType<Map>().map((v) => v.cast<String, dynamic>()).toList();
+          final images = (snap.data?['images'] as List? ?? const [])
+              .whereType<Map>().map((v) => v.cast<String, dynamic>()).toList();
           return AlertDialog(
             title: const Text('Product gallery'),
             content: SizedBox(width: 420, child: snap.connectionState != ConnectionState.done
               ? const Center(child: CircularProgressIndicator())
-              : ListView(shrinkWrap: true, children: [
-                  if (images.isEmpty) const Text('No product images uploaded yet.'),
-                  for (final img in images) ListTile(
-                    title: Text('${img['view'] ?? 'front'} · ${img['color'] ?? 'general'}'),
-                    subtitle: Text(img['alt_text']?.toString() ?? ''),
-                    trailing: PopupMenuButton<String>(onSelected: (action) async {
-                      final id = (img['id'] as num).toInt();
-                      if (action == 'primary') await ApiService.instance.adminMutate('POST', '/admin-panel/products/$productId/images/$id/set-primary/');
-                      if (action == 'delete') await ApiService.instance.adminMutate('DELETE', '/admin-panel/products/$productId/images/$id/');
-                      setLocal(() {});
-                    }, itemBuilder: (_) => const [
-                      PopupMenuItem(value: 'primary', child: Text('Set primary')),
-                      PopupMenuItem(value: 'delete', child: Text('Delete image')),
-                    ]),
+              : Column(mainAxisSize: MainAxisSize.min, children: [
+                  DropdownButtonFormField<String>(
+                    value: view,
+                    decoration: const InputDecoration(labelText: 'Photo view'),
+                    items: const [
+                      DropdownMenuItem(value: 'front', child: Text('Front')),
+                      DropdownMenuItem(value: 'back', child: Text('Back')),
+                      DropdownMenuItem(value: 'other', child: Text('Other')),
+                    ],
+                    onChanged: (v) => setLocal(() => view = v ?? 'front'),
                   ),
+                  TextField(controller: color, decoration: const InputDecoration(labelText: 'Colour (optional)')),
+                  Flexible(child: ListView(shrinkWrap: true, children: [
+                    if (images.isEmpty) const Text('No product images uploaded yet.'),
+                    for (final img in images) ListTile(
+                      title: Text('${img['view'] ?? 'front'} · ${img['color'] ?? 'general'}'),
+                      subtitle: Text(img['alt_text']?.toString() ?? ''),
+                      trailing: PopupMenuButton<String>(
+                        onSelected: (action) async {
+                          final imageId = (img['id'] as num).toInt();
+                          if (action == 'primary') {
+                            await ApiService.instance.adminMutate('POST', '/admin-panel/products/$productId/images/$imageId/set-primary/');
+                          } else if (action == 'delete') {
+                            await ApiService.instance.adminMutate('DELETE', '/admin-panel/products/$productId/images/$imageId/');
+                          }
+                          setLocal(() {});
+                        },
+                        itemBuilder: (_) => const [
+                          PopupMenuItem(value: 'primary', child: Text('Set primary')),
+                          PopupMenuItem(value: 'delete', child: Text('Delete image')),
+                        ],
+                      ),
+                    ),
+                  ])),
                 ])),
             actions: [
               TextButton(onPressed: () async {
-                final picked = await ImagePicker().pickMultiImage(imageQuality: 88, maxWidth: 1800);
-                if (picked.isNotEmpty) {
-                  await ApiService.instance.adminUploadFile('/admin-panel/products/$productId/images/', File(picked.first.path),
-                    field: 'image', fields: {'view': 'front', 'is_primary': images.isEmpty ? 'true' : 'false'});
+                final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 88, maxWidth: 1800);
+                if (picked != null) {
+                  await ApiService.instance.adminUploadFile('/admin-panel/products/$productId/images/', File(picked.path),
+                    field: 'image', fields: {'view': view, 'color': color.text.trim(), 'is_primary': images.isEmpty ? 'true' : 'false'});
                   setLocal(() {});
                 }
               }, child: const Text('Upload image')),
