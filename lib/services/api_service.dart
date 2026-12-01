@@ -891,6 +891,11 @@ class ApiService {
     return (_ok(res) as Map).cast<String, dynamic>();
   }
 
+  Future<Map<String, dynamic>> adminProductDetail(int id) async {
+    final res = await _req('GET', '/admin-panel/products/$id/');
+    return (_ok(res) as Map).cast<String, dynamic>();
+  }
+
   Future<List<Map<String, dynamic>>> adminList(String resource) async {
     final res = await _req('GET', resource);
     return _list(_ok(res)).whereType<Map>().map((v) => v.cast<String, dynamic>()).toList();
