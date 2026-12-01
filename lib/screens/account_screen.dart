@@ -30,6 +30,8 @@ import 'payments_screen.dart';
 import 'product_detail_screen.dart';
 import 'styling_screen.dart';
 import 'try_on_looks_screen.dart';
+import 'coupons_screen.dart';
+import 'support_screen.dart';
 
 /// Profile (Stitch screen 05).
 class AccountScreen extends StatefulWidget {
@@ -485,6 +487,8 @@ class _AccountScreenState extends State<AccountScreen> {
         _row(Icons.local_shipping_outlined, 'Delivery information', '', () => _go(const DeliveryScreen())),
         _row(Icons.assignment_return_outlined, 'Returns & refunds', '', () => _go(const ReturnsScreen())),
         _row(Icons.support_agent_outlined, 'Contact us', '', () => _go(const ContactScreen())),
+        _row(Icons.confirmation_number_outlined, 'My coupons', 'Save and use offers at checkout', () => _go(const CouponsScreen())),
+        _row(Icons.forum_outlined, 'Support requests', 'Create a ticket and follow replies', () => _go(const SupportScreen())),
         _row(Icons.chat_bubble_outline, 'WhatsApp support', '', () => _openWhatsAppSupport()),
         _row(Icons.camera_alt_outlined, 'Instagram', '', () => _openSocial('instagram')),
         _row(Icons.facebook, 'Facebook', '', () => _openSocial('facebook')),
