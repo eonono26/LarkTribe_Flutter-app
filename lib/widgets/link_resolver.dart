@@ -4,6 +4,7 @@ import '../screens/product_detail_screen.dart';
 import '../screens/product_list_screen.dart';
 import '../screens/order_detail_screen.dart';
 import '../screens/shared_try_on_screen.dart';
+import '../screens/showroom_screen.dart';
 
 /// Resolves the same internal paths the web storefront uses
 /// (/product/:slug, /category/:slug, /categories/:slug, /brand/:id, /deals)
@@ -31,6 +32,10 @@ Future<void> openLink(BuildContext context, String? link) async {
   }
   if (segments[0] == 'brand' && segments.length > 1) {
     Navigator.push(context, MaterialPageRoute(builder: (_) => ProductListScreen(title: 'Brand', brandSlug: segments[1])));
+    return;
+  }
+  if (segments[0] == 'showroom') {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => const ShowroomScreen()));
     return;
   }
   if (segments[0] == 'look' && segments.length > 1) {
