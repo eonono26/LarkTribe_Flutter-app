@@ -111,6 +111,10 @@ Future<void> openLink(BuildContext context, String? link) async {
     }
     return;
   }
+  if (segments[0] == 'categories' && segments.length == 1) {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => const CatalogScreen()));
+    return;
+  }
   if (segments[0] == 'brands') {
     Navigator.push(context, MaterialPageRoute(builder: (_) => const BrandsScreen()));
     return;
@@ -181,5 +185,8 @@ Future<void> openLink(BuildContext context, String? link) async {
     return;
   }
 
-  if (uri != null && link.startsWith('http')) await launchUrl(uri, mode: LaunchMode.externalApplication);
+  if (uri != null) {
+    final destination = link.startsWith('http') ? uri : Uri.https('larktribe.com', uri.path, uri.queryParameters.isEmpty ? null : uri.queryParameters);
+    await launchUrl(destination, mode: LaunchMode.externalApplication);
+  }
 }
