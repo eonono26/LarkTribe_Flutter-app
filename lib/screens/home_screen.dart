@@ -14,6 +14,7 @@ import '../widgets/interactive_rack.dart';
 import 'main_shell.dart';
 import 'product_list_screen.dart';
 import 'product_detail_screen.dart';
+import 'showroom_screen.dart';
 
 int _productFreshness(ProductListItem product) {
   final date = product.updatedAt ?? product.createdAt;
@@ -374,6 +375,33 @@ class _HomeScreenState extends State<HomeScreen> {
                             heroCampaigns.isNotEmpty
                                 ? HeroCarousel(campaigns: heroCampaigns)
                                 : _fallbackHero(),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(AppSpacing.pageGutter, 14, AppSpacing.pageGutter, 2),
+                              child: Material(
+                                color: AppColors.ink,
+                                child: InkWell(
+                                  onTap: () => Navigator.push(context,
+                                      MaterialPageRoute(builder: (_) => const ShowroomScreen())),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+                                    child: Row(children: [
+                                      const Icon(Icons.view_in_ar_outlined, color: AppColors.goldOnDark, size: 22),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                          Text('STEP INSIDE THE SHOWROOM',
+                                              style: AppType.labelBadge(AppColors.goldOnDark)),
+                                          const SizedBox(height: 3),
+                                          Text('Explore the collection in motion',
+                                              style: AppType.bodyMd(Colors.white)),
+                                        ]),
+                                      ),
+                                      const Icon(Icons.arrow_forward, color: Colors.white, size: 18),
+                                    ]),
+                                  ),
+                                ),
+                              ),
+                            ),
                             if (_departments.isNotEmpty)
                               Padding(
                                 padding: const EdgeInsets.fromLTRB(AppSpacing.pageGutter, 18, AppSpacing.pageGutter, 8),
