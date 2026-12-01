@@ -876,6 +876,11 @@ class ApiService {
     return _list(_ok(res)).whereType<Map>().map((v) => v.cast<String, dynamic>()).toList();
   }
 
+  Future<dynamic> adminUploadFile(String path, File file, {String field = 'file', Map<String, String> fields = const {}}) async {
+    final res = await _multipart(path, fields: fields, files: {field: file});
+    return _ok(res);
+  }
+
   Future<Map<String, dynamic>> adminCreateDriver(Map<String, dynamic> payload) async {
     final res = await _req('POST', '/delivery/admin/drivers/', body: payload);
     return (_ok(res) as Map).cast<String, dynamic>();
