@@ -59,7 +59,8 @@ class _TryOnLooksScreenState extends State<TryOnLooksScreen> {
       });
       if (enable) {
         final path = updated['share_path']?.toString() ?? '';
-        final token = path.split('/').where((part) => part.isNotEmpty).lastOrNull;
+        final parts = path.split('/').where((part) => part.isNotEmpty).toList();
+        final token = parts.isEmpty ? null : parts.last;
         if (token == null || token.isEmpty) {
           throw ApiException('The share link was not returned. Please try again.');
         }
