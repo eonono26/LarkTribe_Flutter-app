@@ -708,6 +708,31 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
   Future<void> _adminRowAction(Map<String, dynamic> row, String action) async {
     final id = (row['id'] as num?)?.toInt();
     if (id == null) return;
+    if (action == 'delete') {
+      final confirmed = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+        title: const Text('Delete this record?'),
+        content: const Text('This action cannot be undone. Records linked to orders or products may be protected by the server.'),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete'))],
+      ));
+      if (confirmed != true) return;
+      final endpoint = switch (_adminSection) {
+        'age groups' => 'age-groups',
+        'promotions' => 'coupons',
+        'videos' => 'showcase-videos',
+        _ => _adminSection,
+      };
+      final path = ['promotions','campaigns','videos'].contains(_adminSection)
+        ? '/promotions/$endpoint/$id/'
+        : '/admin-panel/$endpoint/$id/';
+      try {
+        await ApiService.instance.adminMutate('DELETE', path);
+        await _loadAdminSection(_adminSection);
+      } catch (e) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      }
+      return;
+    }
     if (_adminSection == 'products' && action == 'variants') { await _manageAdminVariants(id); return; }
     if (action == 'media' && ['departments','categories','brands','age groups'].contains(_adminSection)) { await _manageAdminStructureMedia(_adminSection, id); return; }
     if (_adminSection == 'products' && action == 'media') { await _manageAdminImages(id); return; }
@@ -1198,6 +1223,7 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
                 PopupMenuItem(value: 'edit', child: Text('Edit product')),
                 PopupMenuItem(value: 'media', child: Text('Manage product gallery')),
                 PopupMenuItem(value: 'variants', child: Text('Manage size / colour variants')),
+                PopupMenuItem(value: 'delete', child: Text('Delete product')),
               ];
               if (_adminSection == 'orders') return const [PopupMenuItem(value: 'status', child: Text('Change order status'))];
               if (_adminSection == 'support') return const [
@@ -1206,9 +1232,9 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
               ];
               if (_adminSection == 'dispatch') return const [PopupMenuItem(value: 'assign', child: Text('Assign driver')), PopupMenuItem(value: 'map', child: Text('Open destination map'))];
       if (_adminSection == 'drivers') return const [PopupMenuItem(value: 'toggle', child: Text('Activate / deactivate driver'))];
-              if (['promotions','campaigns','videos'].contains(_adminSection)) return const [PopupMenuItem(value: 'toggle', child: Text('Toggle active'))];
+              if (['promotions','campaigns','videos'].contains(_adminSection)) return const [PopupMenuItem(value: 'toggle', child: Text('Toggle active')), PopupMenuItem(value: 'delete', child: Text('Delete'))];
               if (_adminSection == 'users') return const [PopupMenuItem(value: 'toggle', child: Text('Activate / deactivate'))];
-              return const [PopupMenuItem(value: 'edit', child: Text('Edit details')), PopupMenuItem(value: 'media', child: Text('Manage media')), PopupMenuItem(value: 'toggle', child: Text('Activate / deactivate'))];
+              return const [PopupMenuItem(value: 'edit', child: Text('Edit details')), PopupMenuItem(value: 'media', child: Text('Manage media')), PopupMenuItem(value: 'toggle', child: Text('Activate / deactivate')), PopupMenuItem(value: 'delete', child: Text('Delete'))];
             },
           ),
         )),
