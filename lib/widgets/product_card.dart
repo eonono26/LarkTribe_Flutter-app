@@ -8,6 +8,7 @@ import '../screens/product_detail_screen.dart';
 import 'color_swatch.dart';
 import 'common.dart';
 import 'wishlist_button.dart';
+import 'product_3d_preview.dart';
 
 String formatKES(String amount) {
   final n = double.tryParse(amount) ?? 0;
@@ -152,7 +153,11 @@ class ProductCard extends StatelessWidget {
               SizedBox(
                 height: 260,
                 width: double.infinity,
-                child: NetImage(product.imageUrl, fit: BoxFit.contain),
+                child: Product3DPreview(
+                  product: product,
+                  toggleTop: 48,
+                  fallback: NetImage(product.imageUrl, fit: BoxFit.contain),
+                ),
               ),
               const SizedBox(height: 16),
               Text(
@@ -217,7 +222,7 @@ class ProductCard extends StatelessWidget {
                     ..setEntry(3, 2, 0.001)
                     ..rotateX(0.035)
                     ..rotateY(-0.04),
-                  child: NetImage(product.imageUrl, fit: BoxFit.contain),
+                  child: Product3DPreview(product: product, fallback: NetImage(product.imageUrl, fit: BoxFit.contain)),
                 ),
 
                 if (badge != null)
