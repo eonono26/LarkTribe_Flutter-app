@@ -502,9 +502,115 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
     title.dispose(); slug.dispose(); description.dispose(); extra.dispose(); extra2.dispose(); priceOrPercent.dispose();
   }
 
+  Future<void> _editAdminVariant(int productId, {Map<String, dynamic>? variant}) async {
+    final size = TextEditingController(text: variant?['size']?.toString() ?? '');
+    final color = TextEditingController(text: variant?['color']?.toString() ?? '');
+    final sku = TextEditingController(text: variant?['sku_suffix']?.toString() ?? '');
+    final stock = TextEditingController(text: variant?['stock']?.toString() ?? '0');
+    final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+      title: Text(variant == null ? 'Add product variant' : 'Edit product variant'),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: size, decoration: const InputDecoration(labelText: 'Size')),
+        TextField(controller: color, decoration: const InputDecoration(labelText: 'Colour')),
+        TextField(controller: sku, decoration: const InputDecoration(labelText: 'SKU suffix')),
+        TextField(controller: stock, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Stock')),
+      ]),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save'))],
+    ));
+    if (ok == true) {
+      final payload = {'size': size.text.trim(), 'color': color.text.trim(), 'sku_suffix': sku.text.trim(), 'stock': int.tryParse(stock.text) ?? 0};
+      final path = variant == null
+        ? '/admin-panel/products/$productId/variants/'
+        : '/admin-panel/products/$productId/variants/${variant['id']}/';
+      await ApiService.instance.adminMutate(variant == null ? 'POST' : 'PATCH', path, body: payload);
+    }
+    size.dispose(); color.dispose(); sku.dispose(); stock.dispose();
+  }
+
+  Future<void> _manageAdminVariants(int productId) async {
+    await showDialog<void>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setLocal) {
+      return FutureBuilder<Map<String, dynamic>>(
+        future: ApiService.instance.adminProductDetail(productId),
+        builder: (ctx, snap) {
+          final variants = (snap.data?['variants'] as List? ?? const []).whereType<Map>().map((v) => v.cast<String, dynamic>()).toList();
+          return AlertDialog(
+            title: const Text('Product variants'),
+            content: SizedBox(width: 420, child: snap.connectionState != ConnectionState.done
+              ? const Center(child: CircularProgressIndicator())
+              : ListView(shrinkWrap: true, children: [
+                  if (variants.isEmpty) const Text('No size or colour variants have been added.'),
+                  for (final v in variants) ListTile(
+                    title: Text('${v['size'] ?? ''} · ${v['color'] ?? ''}'),
+                    subtitle: Text('SKU ${v['sku_suffix'] ?? ''} · stock ${v['stock'] ?? 0}'),
+                    trailing: PopupMenuButton<String>(onSelected: (action) async {
+                      if (action == 'edit') await _editAdminVariant(productId, variant: v);
+                      if (action == 'delete') await ApiService.instance.adminMutate('DELETE', '/admin-panel/products/$productId/variants/${v['id']}/');
+                      setLocal(() {});
+                    }, itemBuilder: (_) => const [
+                      PopupMenuItem(value: 'edit', child: Text('Edit')),
+                      PopupMenuItem(value: 'delete', child: Text('Delete')),
+                    ]),
+                  ),
+                ])),
+            actions: [
+              TextButton(onPressed: () async { await _editAdminVariant(productId); setLocal(() {}); }, child: const Text('Add variant')),
+              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Done')),
+            ],
+          );
+        },
+      );
+    }));
+  }
+
+  Future<void> _manageAdminImages(int productId) async {
+    await showDialog<void>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setLocal) {
+      return FutureBuilder<Map<String, dynamic>>(
+        future: ApiService.instance.adminProductDetail(productId),
+        builder: (ctx, snap) {
+          final images = (snap.data?['images'] as List? ?? const []).whereType<Map>().map((v) => v.cast<String, dynamic>()).toList();
+          return AlertDialog(
+            title: const Text('Product gallery'),
+            content: SizedBox(width: 420, child: snap.connectionState != ConnectionState.done
+              ? const Center(child: CircularProgressIndicator())
+              : ListView(shrinkWrap: true, children: [
+                  if (images.isEmpty) const Text('No product images uploaded yet.'),
+                  for (final img in images) ListTile(
+                    title: Text('${img['view'] ?? 'front'} · ${img['color'] ?? 'general'}'),
+                    subtitle: Text(img['alt_text']?.toString() ?? ''),
+                    trailing: PopupMenuButton<String>(onSelected: (action) async {
+                      final id = (img['id'] as num).toInt();
+                      if (action == 'primary') await ApiService.instance.adminMutate('POST', '/admin-panel/products/$productId/images/$id/set-primary/');
+                      if (action == 'delete') await ApiService.instance.adminMutate('DELETE', '/admin-panel/products/$productId/images/$id/');
+                      setLocal(() {});
+                    }, itemBuilder: (_) => const [
+                      PopupMenuItem(value: 'primary', child: Text('Set primary')),
+                      PopupMenuItem(value: 'delete', child: Text('Delete image')),
+                    ]),
+                  ),
+                ])),
+            actions: [
+              TextButton(onPressed: () async {
+                final picked = await ImagePicker().pickMultiImage(imageQuality: 88, maxWidth: 1800);
+                if (picked.isNotEmpty) {
+                  await ApiService.instance.adminUploadFile('/admin-panel/products/$productId/images/', File(picked.first.path),
+                    field: 'image', fields: {'view': 'front', 'is_primary': images.isEmpty ? 'true' : 'false'});
+                  setLocal(() {});
+                }
+              }, child: const Text('Upload image')),
+              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Done')),
+            ],
+          );
+        },
+      );
+    }));
+  }
+
   Future<void> _adminRowAction(Map<String, dynamic> row, String action) async {
     final id = (row['id'] as num?)?.toInt();
     if (id == null) return;
+    if (_adminSection == 'products' && action == 'variants') { await _manageAdminVariants(id); return; }
+    if (_adminSection == 'products' && action == 'media') { await _manageAdminImages(id); return; }
     if (action == 'edit' && ['products','departments','categories','brands','age groups'].contains(_adminSection)) {
       final name = TextEditingController(text: row['name']?.toString() ?? '');
       final slug = TextEditingController(text: row['slug']?.toString() ?? '');
@@ -960,7 +1066,8 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
                 PopupMenuItem(value: 'approve', child: Text('Approve product')),
                 PopupMenuItem(value: 'reject', child: Text('Reject product')),
                 PopupMenuItem(value: 'edit', child: Text('Edit product')),
-                PopupMenuItem(value: 'media', child: Text('Upload product image')),
+                PopupMenuItem(value: 'media', child: Text('Manage product gallery')),
+                PopupMenuItem(value: 'variants', child: Text('Manage size / colour variants')),
               ];
               if (_adminSection == 'orders') return const [PopupMenuItem(value: 'status', child: Text('Change order status'))];
               if (_adminSection == 'support') return const [
@@ -971,7 +1078,7 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
       if (_adminSection == 'drivers') return const [PopupMenuItem(value: 'toggle', child: Text('Activate / deactivate driver'))];
               if (['promotions','campaigns','videos'].contains(_adminSection)) return const [PopupMenuItem(value: 'toggle', child: Text('Toggle active'))];
               if (_adminSection == 'users') return const [PopupMenuItem(value: 'toggle', child: Text('Activate / deactivate'))];
-              return const [PopupMenuItem(value: 'edit', child: Text('Edit details')), PopupMenuItem(value: 'media', child: Text('Upload image')), PopupMenuItem(value: 'toggle', child: Text('Activate / deactivate'))];
+              return const [PopupMenuItem(value: 'edit', child: Text('Edit details')), PopupMenuItem(value: 'toggle', child: Text('Activate / deactivate'))];
             },
           ),
         )),
