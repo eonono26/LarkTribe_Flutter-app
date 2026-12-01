@@ -887,6 +887,13 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
         _metric('Units sold', '${_vendorStats['units_sold'] ?? 0}'),
         _metric('Active products', '${_vendorStats['active_products'] ?? 0}'),
       ]),
+      const SizedBox(height: 18),
+      Text('TOP SELLING PIECES', style: AppType.labelCaps(AppColors.ink)),
+      for (final top in (_vendorStats['top_products'] as List? ?? const [])) ListTile(
+        dense: true, contentPadding: EdgeInsets.zero,
+        title: Text(top['product__name']?.toString() ?? 'Product'),
+        trailing: Text('${top['units_sold'] ?? 0} sold', style: AppType.labelBadge(AppColors.goldDeep)),
+      ),
       const SizedBox(height: 20),
       Text('ADD A PRODUCT', style: AppType.labelCaps(AppColors.ink)),
       const SizedBox(height: 10),
