@@ -4,6 +4,7 @@ import '../models/models.dart';
 import '../screens/product_detail_screen.dart';
 import '../theme/app_theme.dart';
 import 'product_card.dart';
+import 'product_3d_preview.dart';
 
 /// Swipeable, editorial product rail for the mobile storefront.
 /// The ring layout gives children's pieces a circular, carousel-like motion.
@@ -116,11 +117,16 @@ class _InteractiveRackState extends State<InteractiveRack> {
                           children: [
                             Container(
                               color: const Color(0xFFF1EEE8),
-                              child: NetImage(
-                                _flipped.contains(index) && product.backImageUrl != null
-                                    ? product.backImageUrl
-                                    : product.imageUrl,
-                                fit: BoxFit.contain,
+                              child: Product3DPreview(
+                                product: product,
+                                toggleTop: 8,
+                                backgroundColor: const Color(0xFFF1EEE8),
+                                fallback: NetImage(
+                                  _flipped.contains(index) && product.backImageUrl != null
+                                      ? product.backImageUrl
+                                      : product.imageUrl,
+                                  fit: BoxFit.contain,
+                                ),
                               ),
                             ),
                             if (product.backImageUrl != null)
