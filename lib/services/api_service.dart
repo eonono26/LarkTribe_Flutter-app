@@ -736,6 +736,15 @@ class ApiService {
     await _req('POST', '/notifications/inbox/mark-all-read/');
   }
 
+  Future<List<SupportTicket>> supportTickets() async {
+    final res = await _req('GET', '/notifications/support-tickets/');
+    return _mapList(_ok(res), SupportTicket.fromJson);
+  }
+
+  Future<void> replySupportTicket(int id, String message) async {
+    _ok(await _req('POST', '/notifications/support-tickets/$id/reply/', body: {'message': message}));
+  }
+
   Future<SupportTicket> openSupportTicket(String subject, String message) async {
     final res = await _req('POST', '/notifications/support-tickets/',
         body: {'subject': subject, 'message': message});
