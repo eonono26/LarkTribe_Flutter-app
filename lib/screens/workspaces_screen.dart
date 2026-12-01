@@ -12,7 +12,8 @@ import '../widgets/common.dart';
 /// Native entry point for vendor, driver and platform-admin workspaces.
 /// Every mutation is sent to the existing role-protected Django endpoint.
 class WorkspacesScreen extends StatefulWidget {
-  const WorkspacesScreen({super.key});
+  final String initialSection;
+  const WorkspacesScreen({super.key, this.initialSection = 'overview'});
   @override
   State<WorkspacesScreen> createState() => _WorkspacesScreenState();
 }
@@ -87,7 +88,7 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
         await _loadVendor();
       } else if (user.role == 'driver') {
         await _loadDriver();
-      } else if (user.role == 'admin' || user.role == 'staff') {
+      } else if (user.role == 'admin' || user.role == 'staff' || user.isStaff) {
         await _loadAdmin();
       }
       if (mounted) setState(() => _loading = false);
@@ -127,6 +128,7 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
   Future<void> _loadAdmin() async {
     _admin = await ApiService.instance.adminOverview();
     await _loadAdminSection('overview');
+    if (widget.initialSection != 'overview') await _loadAdminSection(widget.initialSection);
   }
 
   Future<void> _loadAdminSection(String section) async {
@@ -818,7 +820,7 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
             ])))
           : _user!.role == 'vendor' ? _vendorView()
           : _user!.role == 'driver' ? _driverView()
-          : (_user!.role == 'admin' || _user!.role == 'staff') ? _adminView()
+          : (_user!.role == 'admin' || _user!.role == 'staff' || _user!.isStaff) ? _adminView()
           : _applyView(),
     );
   }
