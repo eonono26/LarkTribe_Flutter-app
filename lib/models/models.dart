@@ -1000,6 +1000,7 @@ class UserProfile {
   final String lastName;
   final String phone;
   final String role;
+  final bool isStaff;
   final String? profilePictureUrl;
   final DateTime? dateJoined;
 
@@ -1011,6 +1012,7 @@ class UserProfile {
     this.lastName = '',
     this.phone = '',
     this.role = 'customer',
+    this.isStaff = false,
     this.profilePictureUrl,
     this.dateJoined,
   });
@@ -1028,6 +1030,7 @@ class UserProfile {
         lastName: json['last_name']?.toString() ?? '',
         phone: json['phone']?.toString() ?? '',
         role: json['role']?.toString() ?? 'customer',
+        isStaff: json['is_staff'] == true,
         profilePictureUrl: json['profile_picture_url']?.toString(),
         dateJoined: _asDate(json['date_joined']),
       );
