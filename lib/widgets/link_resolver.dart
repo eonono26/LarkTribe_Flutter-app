@@ -5,6 +5,7 @@ import '../screens/product_list_screen.dart';
 import '../screens/order_detail_screen.dart';
 import '../screens/shared_try_on_screen.dart';
 import '../screens/showroom_screen.dart';
+import '../screens/deals_screen.dart';
 
 /// Resolves the same internal paths the web storefront uses
 /// (/product/:slug, /category/:slug, /categories/:slug, /brand/:id, /deals)
@@ -43,7 +44,7 @@ Future<void> openLink(BuildContext context, String? link) async {
     return;
   }
   if (segments[0] == 'deals') {
-    Navigator.push(context, MaterialPageRoute(builder: (_) => const ProductListScreen(title: 'Deals', ordering: '-discount_percentage', onSale: true)));
+    Navigator.push(context, MaterialPageRoute(builder: (_) => const DealsScreen()));
     return;
   }
   if ((segments[0] == 'orders' || segments[0] == 'order') && segments.length > 1) {
