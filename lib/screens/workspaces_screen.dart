@@ -234,6 +234,84 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
     finally { if (mounted) setState(() => _acting = false); }
   }
 
+  Future<void> _createAdminRecord() async {
+    final title = TextEditingController();
+    final slug = TextEditingController();
+    final description = TextEditingController();
+    final extra = TextEditingController();
+    final priceOrPercent = TextEditingController();
+    final filePicker = ImagePicker();
+    File? upload;
+    final isVideo = _adminSection == 'videos';
+    final isCoupon = _adminSection == 'promotions';
+    final isCampaign = _adminSection == 'campaigns';
+    final canCreate = ['departments','categories','brands','age groups','promotions','campaigns','videos'].contains(_adminSection);
+    if (!canCreate) return;
+    final accepted = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+      title: Text('Create ${_adminSection == 'age groups' ? 'age group' : _adminSection.substring(0, _adminSection.length - ( _adminSection.endsWith('s') ? 1 : 0))}'),
+      content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: title, decoration: InputDecoration(labelText: isCoupon ? 'Coupon code' : isVideo ? 'Video title' : isCampaign ? 'Campaign title' : 'Name')),
+        if (!isCoupon && !isVideo) TextField(controller: slug, decoration: const InputDecoration(labelText: 'Slug (optional)')),
+        if (!isCoupon && !isVideo) TextField(controller: description, minLines: 2, maxLines: 4, decoration: const InputDecoration(labelText: 'Description')),
+        if (_adminSection == 'categories') TextField(controller: extra, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Department ID')),
+        if (_adminSection == 'age groups') TextField(controller: extra, decoration: const InputDecoration(labelText: 'Stage: baby, kids or teens')),
+        if (isCoupon) TextField(controller: priceOrPercent, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Percent off')),
+        if (isCampaign) TextField(controller: extra, decoration: const InputDecoration(labelText: 'Destination link (optional)')),
+        if (isVideo) OutlinedButton.icon(onPressed: () async {
+          final x = await filePicker.pickVideo(source: ImageSource.gallery);
+          if (x != null) upload = File(x.path);
+        }, icon: const Icon(Icons.video_library_outlined), label: const Text('Choose video')),
+      ])),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Create'))],
+    ));
+    if (accepted != true || title.text.trim().isEmpty) {
+      title.dispose(); slug.dispose(); description.dispose(); extra.dispose(); priceOrPercent.dispose(); return;
+    }
+    final payload = <String, dynamic>{};
+    String path;
+    switch (_adminSection) {
+      case 'departments':
+        path = '/admin-panel/departments/';
+        payload.addAll({'name': title.text.trim(), 'slug': slug.text.trim(), 'description': description.text.trim(), 'is_active': true});
+        break;
+      case 'categories':
+        path = '/admin-panel/categories/';
+        payload.addAll({'name': title.text.trim(), 'slug': slug.text.trim(), 'description': description.text.trim(), 'department': int.tryParse(extra.text), 'is_active': true});
+        break;
+      case 'brands':
+        path = '/admin-panel/brands/';
+        payload.addAll({'name': title.text.trim(), 'slug': slug.text.trim(), 'description': description.text.trim(), 'is_active': true});
+        break;
+      case 'age groups':
+        path = '/admin-panel/age-groups/';
+        payload.addAll({'name': title.text.trim(), 'slug': slug.text.trim(), 'stage': extra.text.trim().isEmpty ? 'kids' : extra.text.trim(), 'is_active': true});
+        break;
+      case 'promotions':
+        path = '/promotions/coupons/';
+        payload.addAll({'code': title.text.trim().toUpperCase(), 'percent_off': int.tryParse(priceOrPercent.text), 'active': true, 'is_public': true});
+        break;
+      case 'campaigns':
+        path = '/promotions/campaigns/';
+        payload.addAll({'title': title.text.trim(), 'description': description.text.trim(), 'placement': 'homepage_banner', 'style': 'hero', 'cta_label': 'Shop now', 'link_url': extra.text.trim(), 'active': true});
+        break;
+      default:
+        path = '/promotions/showcase-videos/';
+        break;
+    }
+    try {
+      if (isVideo && upload != null) {
+        await ApiService.instance.adminUploadFile(path, upload!, field: 'video', fields: {'title': title.text.trim(), 'active': 'true'});
+      } else {
+        await ApiService.instance.adminMutate('POST', path, body: payload);
+      }
+      await _loadAdminSection(_adminSection);
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+    title.dispose(); slug.dispose(); description.dispose(); extra.dispose(); priceOrPercent.dispose();
+  }
+
   Future<void> _adminRowAction(Map<String, dynamic> row, String action) async {
     final id = (row['id'] as num?)?.toInt();
     if (id == null) return;
@@ -288,8 +366,9 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
         try { await ApiService.instance.adminAssignDelivery(id, driverId); await _loadAdminSection('dispatch'); }
         finally { if (mounted) setState(() => _acting = false); }
       }
-    } else if (_adminSection == 'promotions') {
-      await ApiService.instance.adminMutate('PATCH', '/promotions/coupons/$id/', body: {'active': !(row['active'] == true)});
+    } else if (['promotions','campaigns','videos'].contains(_adminSection)) {
+      final resource = _adminSection == 'promotions' ? 'coupons' : _adminSection == 'videos' ? 'showcase-videos' : 'campaigns';
+      await ApiService.instance.adminMutate('PATCH', '/promotions/$resource/$id/', body: {'active': !(row['active'] == true)});
       await _loadAdminSection(_adminSection);
     } else if (_adminSection == 'users') {
       await ApiService.instance.adminMutate('PATCH', '/admin-panel/users/$id/', body: {'is_active': !(row['is_active'] == true)});
@@ -536,6 +615,7 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
         const SizedBox(height: 10),
         const Text('Choose a workspace section above to load live records.'),
       ] else ...[
+        if (['departments','categories','brands','age groups','promotions','campaigns','videos'].contains(_adminSection)) Align(alignment: Alignment.centerRight, child: OutlinedButton.icon(onPressed: _createAdminRecord, icon: const Icon(Icons.add), label: const Text('Create new'))),
         Text('${_adminRows.length} records', style: AppType.bodySm(AppColors.subtext)),
         for (final row in _adminRows) Card(color: Colors.white, child: ListTile(
           title: Text(row['name']?.toString() ?? row['store_name']?.toString() ?? row['order_number']?.toString() ?? row['subject']?.toString() ?? row['code']?.toString() ?? row['title']?.toString() ?? 'Record #${row['id'] ?? ''}'),
@@ -557,7 +637,7 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
                 PopupMenuItem(value: 'resolve', child: Text('Resolve ticket')),
               ];
               if (_adminSection == 'dispatch') return const [PopupMenuItem(value: 'assign', child: Text('Assign driver'))];
-              if (_adminSection == 'promotions') return const [PopupMenuItem(value: 'toggle', child: Text('Toggle active'))];
+              if (['promotions','campaigns','videos'].contains(_adminSection)) return const [PopupMenuItem(value: 'toggle', child: Text('Toggle active'))];
               if (_adminSection == 'users') return const [PopupMenuItem(value: 'toggle', child: Text('Activate / deactivate'))];
               return const [PopupMenuItem(value: 'toggle', child: Text('Activate / deactivate'))];
             },
