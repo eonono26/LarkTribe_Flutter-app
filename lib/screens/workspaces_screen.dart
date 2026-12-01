@@ -31,6 +31,7 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
   final _couponCode = TextEditingController();
   final _couponPercent = TextEditingController();
   final _couponAmount = TextEditingController();
+  final _couponExpiry = TextEditingController();
   Timer? _locationTimer;
   File? _storeLogo;
   Map<String, dynamic> _driver = {};
@@ -66,7 +67,7 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
     _storeName.dispose(); _storeSlug.dispose(); _storeDescription.dispose();
     _productName.dispose(); _productPrice.dispose(); _productStock.dispose();
     _productDescription.dispose(); _productCategory.dispose(); _productSku.dispose();
-    _couponCode.dispose(); _couponPercent.dispose(); _couponAmount.dispose();
+    _couponCode.dispose(); _couponPercent.dispose(); _couponAmount.dispose(); _couponExpiry.dispose();
     _locationTimer?.cancel();
     super.dispose();
   }
@@ -506,10 +507,11 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
       _field(_couponCode, 'Coupon code'),
       _field(_couponPercent, 'Percent off (optional)', type: TextInputType.number),
       _field(_couponAmount, 'Amount off in KSh (optional)', type: const TextInputType.numberWithOptions(decimal: true)),
+      _field(_couponExpiry, 'Expiry date (YYYY-MM-DD, optional)'),
       OutlinedButton(onPressed: _acting ? null : () async {
         final percent = int.tryParse(_couponPercent.text.trim());
         final amount = double.tryParse(_couponAmount.text.trim());
-        if (_couponCode.text.trim().isEmpty || (percent == null && amount == null)) {
+        if (_couponCode.text.trim().isEmpty || (percent == null && amount == null) || (percent != null && amount != null)) {
           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enter a coupon code and either a percentage or amount discount.')));
           return;
         }
@@ -519,9 +521,10 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
             'code': _couponCode.text.trim().toUpperCase(),
             if (percent != null) 'percent_off': percent,
             if (amount != null) 'amount_off': amount,
+            if (_couponExpiry.text.trim().isNotEmpty) 'valid_until': DateTime.parse(_couponExpiry.text.trim()).toIso8601String(),
             'active': true, 'is_public': true,
           });
-          _couponCode.clear(); _couponPercent.clear(); _couponAmount.clear();
+          _couponCode.clear(); _couponPercent.clear(); _couponAmount.clear(); _couponExpiry.clear();
           await _loadVendor(); if (mounted) setState(() {});
         } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()))); }
         finally { if (mounted) setState(() => _acting = false); }
@@ -529,24 +532,30 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
       for (final coupon in _vendorCoupons) ListTile(
         title: Text(coupon['code']?.toString() ?? ''),
         subtitle: Text(coupon['percent_off'] != null ? '${coupon['percent_off']}% off' : 'KSh ${coupon['amount_off'] ?? ''} off'),
-        trailing: IconButton(icon: const Icon(Icons.delete_outline), onPressed: () async {
-          await ApiService.instance.vendorDeleteCoupon((coupon['id'] as num).toInt()); await _loadVendor(); if (mounted) setState(() {});
-        }),
+        trailing: PopupMenuButton<String>(onSelected: (action) async {
+          final id = (coupon['id'] as num).toInt();
+          if (action == 'toggle') await ApiService.instance.vendorSaveCoupon({'active': !(coupon['active'] == true)}, id: id);
+          if (action == 'delete') await ApiService.instance.vendorDeleteCoupon(id);
+          await _loadVendor(); if (mounted) setState(() {});
+        }, itemBuilder: (_) => const [
+          PopupMenuItem(value: 'toggle', child: Text('Pause / activate')),
+          PopupMenuItem(value: 'delete', child: Text('Delete coupon')),
+        ]),
       ),
       if (_pricingSuggestions.isNotEmpty || _demandForecast.isNotEmpty) ...[
         const SizedBox(height: 22),
         Text('AI INVENTORY INTELLIGENCE', style: AppType.labelCaps(AppColors.ink)),
         for (final suggestion in _pricingSuggestions) ListTile(
-          title: Text(suggestion['product_name']?.toString() ?? 'Pricing recommendation'),
-          subtitle: Text(suggestion['suggested_price']?.toString() ?? suggestion['reason']?.toString() ?? 'Suggested price available'),
+          title: Text(_vendorProducts.firstWhere((p) => p['id'] == suggestion['product_id'], orElse: () => {'name': 'Product #${suggestion['product_id']}'})['name']?.toString() ?? 'Pricing recommendation'),
+          subtitle: Text('KSh ${suggestion['current_price'] ?? '—'} → KSh ${suggestion['suggested_price'] ?? '—'} · ${suggestion['change_percent'] ?? 0}% · ${suggestion['reason'] ?? ''}'),
           trailing: TextButton(onPressed: () async {
             final id = suggestion['product_id'] ?? suggestion['id'];
             if (id is num) { await ApiService.instance.vendorApplyPricingSuggestion(id.toInt()); await _loadVendor(); if (mounted) setState(() {}); }
           }, child: const Text('Apply')),
         ),
         for (final forecast in _demandForecast) ListTile(
-          title: Text(forecast['product_name']?.toString() ?? 'Demand forecast'),
-          subtitle: Text('Suggested reorder: ${forecast['reorder_quantity'] ?? forecast['suggested_quantity'] ?? '—'}'),
+          title: Text(_vendorProducts.firstWhere((p) => p['id'] == forecast['product_id'], orElse: () => {'name': 'Product #${forecast['product_id']}'})['name']?.toString() ?? 'Demand forecast'),
+          subtitle: Text('Forecast ${forecast['forecast_units_next_period'] ?? '—'} units · stock ${forecast['current_stock'] ?? '—'} · reorder point ${forecast['reorder_point'] ?? '—'}'),
           trailing: TextButton(onPressed: () async {
             final id = forecast['product_id'] ?? forecast['id'];
             if (id is num) await ApiService.instance.vendorRequestReorder(id.toInt());
@@ -598,8 +607,9 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
           await ApiService.instance.vendorUpdateOrderItem((o['id'] as num).toInt(), v); await _loadVendor(); if (mounted) setState(() {});
         }, itemBuilder: (_) => const [
           PopupMenuItem(value: 'processing', child: Text('Processing')),
-          PopupMenuItem(value: 'fulfilled', child: Text('Fulfilled')),
           PopupMenuItem(value: 'shipped', child: Text('Shipped')),
+          PopupMenuItem(value: 'delivered', child: Text('Delivered')),
+          PopupMenuItem(value: 'cancelled', child: Text('Cancelled')),
         ]),
       )),
       const SizedBox(height: 12),
