@@ -6,6 +6,25 @@ import '../screens/order_detail_screen.dart';
 import '../screens/shared_try_on_screen.dart';
 import '../screens/showroom_screen.dart';
 import '../screens/deals_screen.dart';
+import '../screens/coupons_screen.dart';
+import '../screens/support_screen.dart';
+import '../screens/try_on_looks_screen.dart';
+import '../screens/workspaces_screen.dart';
+import '../screens/orders_screen.dart';
+import '../screens/addresses_screen.dart';
+import '../screens/payments_screen.dart';
+import '../screens/notifications_screen.dart';
+import '../screens/wishlist_screen.dart';
+import '../screens/catalog_screen.dart';
+import '../screens/brands_screen.dart';
+import '../screens/info/about_screen.dart';
+import '../screens/info/contact_screen.dart';
+import '../screens/info/delivery_screen.dart';
+import '../screens/info/faq_screen.dart';
+import '../screens/info/help_screen.dart';
+import '../screens/info/privacy_screen.dart';
+import '../screens/info/returns_screen.dart';
+import '../screens/info/terms_screen.dart';
 
 /// Resolves the same internal paths the web storefront uses
 /// (/product/:slug, /category/:slug, /categories/:slug, /brand/:id, /deals)
@@ -45,6 +64,53 @@ Future<void> openLink(BuildContext context, String? link) async {
   }
   if (segments[0] == 'deals') {
     Navigator.push(context, MaterialPageRoute(builder: (_) => const DealsScreen()));
+    return;
+  }
+  if (segments[0] == 'looks' || (segments[0] == 'account' && segments.length > 1 && segments[1] == 'looks')) {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => const TryOnLooksScreen()));
+    return;
+  }
+  if (segments[0] == 'shop') {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => const CatalogScreen()));
+    return;
+  }
+  if (segments[0] == 'brands') {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => const BrandsScreen()));
+    return;
+  }
+  if (segments[0] == 'vendor' || segments[0] == 'driver' || segments[0] == 'admin') {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => const WorkspacesScreen()));
+    return;
+  }
+  if (segments[0] == 'account' && segments.length > 1) {
+    final page = segments[1];
+    final Widget? screen = switch (page) {
+      'coupons' => const CouponsScreen(),
+      'support' => const SupportScreen(),
+      'orders' => const OrdersScreen(),
+      'addresses' => const AddressesScreen(),
+      'payment-methods' => const PaymentsScreen(),
+      'notifications' => const NotificationsScreen(),
+      'wishlist' => const WishlistScreen(),
+      _ => null,
+    };
+    if (screen != null) {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+      return;
+    }
+  }
+  final infoScreens = <String, Widget>{
+    'about': const AboutScreen(),
+    'contact': const ContactScreen(),
+    'delivery': const DeliveryScreen(),
+    'faq': const FaqScreen(),
+    'help': const HelpScreen(),
+    'privacy': const PrivacyScreen(),
+    'returns': const ReturnsScreen(),
+    'terms': const TermsScreen(),
+  };
+  if (infoScreens.containsKey(segments[0])) {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => infoScreens[segments[0]]!));
     return;
   }
   if ((segments[0] == 'orders' || segments[0] == 'order') && segments.length > 1) {
