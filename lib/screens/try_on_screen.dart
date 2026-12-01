@@ -280,7 +280,7 @@ class _TryOnScreenState extends State<TryOnScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                '\${_config?['daily_limit'] ?? 5} previews per day · max \${_config?['max_upload_mb'] ?? 10} MB per photo',
+                '${_config?['daily_limit'] ?? 5} previews per day · max ${_config?['max_upload_mb'] ?? 10} MB per photo',
                 textAlign: TextAlign.center,
                 style: AppType.bodySm(AppColors.subtext),
               ),
