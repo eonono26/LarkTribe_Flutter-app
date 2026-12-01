@@ -424,23 +424,27 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
       title.dispose(); slug.dispose(); description.dispose(); extra.dispose(); extra2.dispose(); priceOrPercent.dispose(); return;
     }
     final payload = <String, dynamic>{};
-    final generatedSlug = slug.text.trim().isNotEmpty ? slug.text.trim() : title.text.toLowerCase().trim().replaceAll(RegExp(r'[^a-z0-9]+'), '-').replaceAll(RegExp(r'^-|-
+    final generatedSlug = slug.text.trim().isNotEmpty
+        ? slug.text.trim()
+        : title.text.toLowerCase().trim().replaceAll(RegExp('[^a-z0-9]+'), '-');
+    final normalizedSlug = generatedSlug.replaceAll(RegExp('^-+|-+$'), '');
+    String path;
     switch (_adminSection) {
       case 'departments':
         path = '/admin-panel/departments/';
-        payload.addAll({'name': title.text.trim(), 'slug': generatedSlug, 'description': description.text.trim(), 'is_active': true});
+        payload.addAll({'name': title.text.trim(), 'slug': normalizedSlug, 'description': description.text.trim(), 'is_active': true});
         break;
       case 'categories':
         path = '/admin-panel/categories/';
-        payload.addAll({'name': title.text.trim(), 'slug': generatedSlug, 'description': description.text.trim(), 'department': int.tryParse(extra.text), 'is_active': true});
+        payload.addAll({'name': title.text.trim(), 'slug': normalizedSlug, 'description': description.text.trim(), 'department': int.tryParse(extra.text), 'is_active': true});
         break;
       case 'brands':
         path = '/admin-panel/brands/';
-        payload.addAll({'name': title.text.trim(), 'slug': generatedSlug, 'description': description.text.trim(), 'is_active': true});
+        payload.addAll({'name': title.text.trim(), 'slug': normalizedSlug, 'description': description.text.trim(), 'is_active': true});
         break;
       case 'age groups':
         path = '/admin-panel/age-groups/';
-        payload.addAll({'name': title.text.trim(), 'slug': generatedSlug, 'stage': extra.text.trim().isEmpty ? 'kids' : extra.text.trim(), 'min_age_years': double.tryParse(extra2.text) ?? 0, if (priceOrPercent.text.trim().isNotEmpty) 'max_age_years': double.tryParse(priceOrPercent.text), 'is_active': true});
+        payload.addAll({'name': title.text.trim(), 'slug': normalizedSlug, 'stage': extra.text.trim().isEmpty ? 'kids' : extra.text.trim(), 'min_age_years': double.tryParse(extra2.text) ?? 0, if (priceOrPercent.text.trim().isNotEmpty) 'max_age_years': double.tryParse(priceOrPercent.text), 'is_active': true});
         break;
       case 'promotions':
         path = '/promotions/coupons/';
