@@ -635,10 +635,69 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
     color.dispose();
   }
 
+  Future<void> _manageAdminStructureMedia(String section, int recordId) async {
+    final endpoint = section == 'age groups' ? 'age-groups' : section;
+    String mediaType = 'image';
+    await showDialog<void>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setLocal) {
+      return FutureBuilder<Map<String, dynamic>>(
+        future: ApiService.instance.adminRecordDetail('/admin-panel/$endpoint/$recordId/'),
+        builder: (ctx, snap) {
+          final media = (snap.data?['media'] as List? ?? const [])
+              .whereType<Map>().map((v) => v.cast<String, dynamic>()).toList();
+          return AlertDialog(
+            title: Text('${section.toUpperCase()} MEDIA'),
+            content: SizedBox(width: 420, child: snap.connectionState != ConnectionState.done
+              ? const Center(child: CircularProgressIndicator())
+              : Column(mainAxisSize: MainAxisSize.min, children: [
+                  DropdownButtonFormField<String>(
+                    value: mediaType,
+                    decoration: const InputDecoration(labelText: 'Media type'),
+                    items: const [DropdownMenuItem(value: 'image', child: Text('Image')), DropdownMenuItem(value: 'video', child: Text('Video'))],
+                    onChanged: (v) => setLocal(() => mediaType = v ?? 'image'),
+                  ),
+                  Flexible(child: ListView(shrinkWrap: true, children: [
+                    if (media.isEmpty) const Text('No media attached yet.'),
+                    for (final item in media) ListTile(
+                      leading: Icon(item['media_type'] == 'video' ? Icons.videocam_outlined : Icons.image_outlined),
+                      title: Text(item['is_primary'] == true ? 'Primary media' : (item['media_type'] ?? 'image').toString()),
+                      subtitle: Text(item['url']?.toString() ?? ''),
+                      trailing: PopupMenuButton<String>(onSelected: (action) async {
+                        final mediaId = (item['id'] as num).toInt();
+                        if (action == 'primary') await ApiService.instance.adminMutate('POST', '/admin-panel/$endpoint/$recordId/media/$mediaId/set-primary/');
+                        if (action == 'delete') await ApiService.instance.adminMutate('DELETE', '/admin-panel/$endpoint/$recordId/media/$mediaId/');
+                        setLocal(() {});
+                      }, itemBuilder: (_) => const [
+                        PopupMenuItem(value: 'primary', child: Text('Set primary')),
+                        PopupMenuItem(value: 'delete', child: Text('Delete media')),
+                      ]),
+                    ),
+                  ])),
+                ])),
+            actions: [
+              TextButton(onPressed: () async {
+                final picker = ImagePicker();
+                final picked = mediaType == 'video'
+                  ? await picker.pickVideo(source: ImageSource.gallery)
+                  : await picker.pickImage(source: ImageSource.gallery, imageQuality: 88, maxWidth: 1800);
+                if (picked != null) {
+                  await ApiService.instance.adminUploadFile('/admin-panel/$endpoint/$recordId/media/', File(picked.path),
+                    field: 'file', fields: {'media_type': mediaType, 'is_primary': media.isEmpty ? 'true' : 'false'});
+                  setLocal(() {});
+                }
+              }, child: const Text('Upload media')),
+              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Done')),
+            ],
+          );
+        },
+      );
+    }));
+  }
+
   Future<void> _adminRowAction(Map<String, dynamic> row, String action) async {
     final id = (row['id'] as num?)?.toInt();
     if (id == null) return;
     if (_adminSection == 'products' && action == 'variants') { await _manageAdminVariants(id); return; }
+    if (action == 'media' && ['departments','categories','brands','age groups'].contains(_adminSection)) { await _manageAdminStructureMedia(_adminSection, id); return; }
     if (_adminSection == 'products' && action == 'media') { await _manageAdminImages(id); return; }
     if (action == 'edit' && ['products','departments','categories','brands','age groups'].contains(_adminSection)) {
       final name = TextEditingController(text: row['name']?.toString() ?? '');
@@ -1121,7 +1180,7 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
       if (_adminSection == 'drivers') return const [PopupMenuItem(value: 'toggle', child: Text('Activate / deactivate driver'))];
               if (['promotions','campaigns','videos'].contains(_adminSection)) return const [PopupMenuItem(value: 'toggle', child: Text('Toggle active'))];
               if (_adminSection == 'users') return const [PopupMenuItem(value: 'toggle', child: Text('Activate / deactivate'))];
-              return const [PopupMenuItem(value: 'edit', child: Text('Edit details')), PopupMenuItem(value: 'toggle', child: Text('Activate / deactivate'))];
+              return const [PopupMenuItem(value: 'edit', child: Text('Edit details')), PopupMenuItem(value: 'media', child: Text('Manage media')), PopupMenuItem(value: 'toggle', child: Text('Activate / deactivate'))];
             },
           ),
         )),
