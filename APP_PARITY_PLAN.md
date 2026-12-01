@@ -36,7 +36,7 @@ Backend: existing Django API. Do not duplicate business logic or invent catalogu
 - [x] Saved AI try-on lookbook, share-link controls and native shared-look viewer (platform app-link association remains to be verified)
 - [x] Account coupon wallet with available offers, saved coupons and claim flow (checkout remains the final server-side eligibility check)
 - [x] Support centre: create tickets, view ticket history/status and continue conversations through the existing reply API
-- [ ] Verify every homepage editorial section has a native equivalent or an intentional mobile-native equivalent
+- [x] Native homepage includes Babies/Kids/Women/Men pillars, product story circles, editorial feature, interactive rail, kids ring and Shop-the-Look groupings using live catalogue data
 - [x] Native location-aware discovery, delivery estimates and order tracking are wired to existing API endpoints (device permission and live-location QA pending)
 - [x] Google sign-in, email/password and phone OTP integration are present (provider/device configuration QA pending)
 - [x] Saved payment methods, M-Pesa, hosted card checkout, coupon validation and server-total display are wired (end-to-end provider QA pending)
