@@ -843,6 +843,24 @@ class ApiService {
     return (_ok(res) as Map).cast<String, dynamic>();
   }
 
+  /// Saved AI fitting-room looks for the signed-in member.
+  Future<List<Map<String, dynamic>>> tryOnLooks() async {
+    final res = await _req('GET', '/tryon/looks/');
+    return _list(_ok(res)).whereType<Map>().map((row) => row.cast<String, dynamic>()).toList();
+  }
+
+  /// Enable or disable a public share link for an owned look.
+  Future<Map<String, dynamic>> tryOnShare(int id, bool shared) async {
+    final res = await _req('POST', '/tryon/$id/share/', body: {'shared': shared});
+    return (_ok(res) as Map).cast<String, dynamic>();
+  }
+
+  /// Resolve a public look token without requiring authentication.
+  Future<Map<String, dynamic>> sharedTryOn(String token) async {
+    final res = await _req('GET', '/tryon/shared/$token/');
+    return (_ok(res) as Map).cast<String, dynamic>();
+  }
+
   Future<List<ProductListItem>> popularNear({double? lat, double? lng, String? city}) async {
     final query = <String, String>{
       if (city != null && city.isNotEmpty) 'city': city,
