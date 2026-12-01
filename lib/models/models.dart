@@ -241,6 +241,9 @@ class ProductListItem {
   final DateTime? createdAt;
   final DateTime? updatedAt;
   final bool has3dModel;
+  final String? model3dUrl;
+  final String? model3dIosUrl;
+  final String? model3dPosterUrl;
   final String arGenerationStatus;
 
   ProductListItem({
@@ -271,6 +274,9 @@ class ProductListItem {
     this.createdAt,
     this.updatedAt,
     this.has3dModel = false,
+    this.model3dUrl,
+    this.model3dIosUrl,
+    this.model3dPosterUrl,
     this.arGenerationStatus = 'not_started',
   });
 
@@ -322,7 +328,12 @@ class ProductListItem {
         gender: json['gender']?.toString() ?? '',
         createdAt: _asDate(json['created_at']),
         updatedAt: _asDate(json['updated_at']),
-        has3dModel: json['has_3d_model'] == true || (json['model_3d_url']?.toString().isNotEmpty ?? false),
+        has3dModel: json['has_3d'] == true || json['has_3d_model'] == true ||
+            (json['model_glb_url']?.toString().isNotEmpty ?? false) ||
+            (json['model_3d_url']?.toString().isNotEmpty ?? false),
+        model3dUrl: (json['model_glb_url'] ?? json['model_3d_url'])?.toString(),
+        model3dIosUrl: (json['model_usdz_url'] ?? json['model_3d_ios_url'])?.toString(),
+        model3dPosterUrl: json['model_3d_poster_url']?.toString(),
         arGenerationStatus: json['ar_generation_status']?.toString() ?? 'not_started',
       );
 }
@@ -439,6 +450,9 @@ class ProductDetail extends ProductListItem {
     super.updatedAt,
     super.backImageUrl,
     super.has3dModel,
+    super.model3dUrl,
+    super.model3dIosUrl,
+    super.model3dPosterUrl,
     super.arGenerationStatus,
     required this.description,
     required this.gallery,
@@ -524,7 +538,12 @@ class ProductDetail extends ProductListItem {
           .map(ProductSpinFrame.fromJson)
           .where((frame) => frame.url.isNotEmpty)
           .toList(),
-      has3dModel: json['has_3d_model'] == true || (json['model_3d_url']?.toString().isNotEmpty ?? false),
+      has3dModel: json['has_3d'] == true || json['has_3d_model'] == true ||
+          (json['model_glb_url']?.toString().isNotEmpty ?? false) ||
+          (json['model_3d_url']?.toString().isNotEmpty ?? false),
+      model3dUrl: (json['model_glb_url'] ?? json['model_3d_url'])?.toString(),
+      model3dIosUrl: (json['model_usdz_url'] ?? json['model_3d_ios_url'])?.toString(),
+      model3dPosterUrl: json['model_3d_poster_url']?.toString(),
       arGenerationStatus: json['ar_generation_status']?.toString() ?? 'not_started',
       model3dUrl: json['model_3d_url']?.toString(),
       model3dIosUrl: json['model_3d_ios_url']?.toString(),
