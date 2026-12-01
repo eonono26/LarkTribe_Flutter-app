@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../models/models.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
@@ -338,6 +339,19 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
     if (mounted) setState(() {});
   }
 
+  Future<void> _openDeliveryMap(Map<String, dynamic> delivery) async {
+    final lat = delivery['dropoff_lat'] ?? delivery['destination_lat'] ?? delivery['latitude'];
+    final lng = delivery['dropoff_lng'] ?? delivery['destination_lng'] ?? delivery['longitude'];
+    if (lat == null || lng == null) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('This delivery has no map coordinates yet.')));
+      return;
+    }
+    final uri = Uri.https('www.google.com', '/maps/dir/', {
+      'api': '1', 'destination': '$lat,$lng', 'travelmode': 'driving',
+    });
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
   Future<void> _driverAction(int id, String action) async {
     setState(() => _acting = true);
     try { await ApiService.instance.driverAction(id, action); await _loadDriver(); }
@@ -561,6 +575,8 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
         if (message != null && message.isNotEmpty) await _adminAction('/notifications/support-tickets/$id/reply/', body: {'message': message});
         controller.dispose();
       }
+    } else if (_adminSection == 'dispatch' && action == 'map') {
+      await _openDeliveryMap(row);
     } else if (_adminSection == 'dispatch' && action == 'assign') {
       final drivers = await ApiService.instance.adminDrivers();
       if (!mounted || drivers.isEmpty) {
@@ -828,8 +844,9 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
         Text('ORDER ${d['order_number'] ?? ''}', style: AppType.labelCaps(AppColors.goldDeep)),
         const SizedBox(height: 5),
         Text('${d['shipping_name'] ?? ''}', style: AppType.headlineSm(AppColors.ink)),
-        Text('${d['shipping_city'] ?? ''} · ${d['item_count'] ?? 0} items', style: AppType.bodySm(AppColors.subtext)),
+        Text('${d['shipping_address'] ?? d['dropoff_label'] ?? d['shipping_city'] ?? ''} · ${d['item_count'] ?? 0} items', style: AppType.bodySm(AppColors.subtext)),
         const SizedBox(height: 10),
+        TextButton.icon(onPressed: () => _openDeliveryMap(d), icon: const Icon(Icons.directions_outlined), label: const Text('Open directions')),
         if (next.isNotEmpty) OutlinedButton(onPressed: _acting ? null : () => _driverAction((d['id'] as num).toInt(), next), child: Text(label)),
       ]),
     );
@@ -950,7 +967,7 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
                 PopupMenuItem(value: 'reply', child: Text('Reply to customer')),
                 PopupMenuItem(value: 'resolve', child: Text('Resolve ticket')),
               ];
-              if (_adminSection == 'dispatch') return const [PopupMenuItem(value: 'assign', child: Text('Assign driver'))];
+              if (_adminSection == 'dispatch') return const [PopupMenuItem(value: 'assign', child: Text('Assign driver')), PopupMenuItem(value: 'map', child: Text('Open destination map'))];
       if (_adminSection == 'drivers') return const [PopupMenuItem(value: 'toggle', child: Text('Activate / deactivate driver'))];
               if (['promotions','campaigns','videos'].contains(_adminSection)) return const [PopupMenuItem(value: 'toggle', child: Text('Toggle active'))];
               if (_adminSection == 'users') return const [PopupMenuItem(value: 'toggle', child: Text('Activate / deactivate'))];
