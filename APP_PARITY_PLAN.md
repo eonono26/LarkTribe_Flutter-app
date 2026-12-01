@@ -47,7 +47,7 @@ Backend: existing Django API. Do not duplicate business logic or invent catalogu
 - [x] Sales dashboard, order fulfilment, AI pricing suggestions and demand/reorder actions
 - [x] Product list, create, edit, delete and multi-photo front/back/other image upload, including category, gender, age-group, SKU and compare-at price fields
 - [x] Vendor coupon management with expiry, activation and deletion
-- [x] Vendor product editor covers supported category, gender, age-group, SKU, price, compare-at price and front/back/other photo fields (variant CRUD is not exposed by the vendor API; admin manages variants)
+- [x] Vendor product editor covers supported category, brand, gender, age-group, SKU, price, compare-at price and front/back/other photo fields (variant CRUD is not exposed by the vendor API; admin manages variants)
 - [ ] Device QA for permission, empty, loading, validation and failure states
 
 ### Delivery workspace
@@ -59,7 +59,7 @@ Backend: existing Django API. Do not duplicate business logic or invent catalogu
 ### Admin workspace
 - [x] Admin authentication and role-gated dashboard
 - [x] Overview metrics, AI insights, orders, dispatch assignment and driver account creation
-- [x] Product moderation, product editing, product gallery management, size/colour variant CRUD, categories, departments, brands and age groups
+- [x] Product moderation, product editing, product gallery management, size/colour variant CRUD, and catalog-structure media management for categories, departments, brands and age groups
 - [x] Coupons, campaigns, showcase videos, users, vendors, support replies/resolution and storefront branding
 - [ ] Full admin CRUD parity for every remaining field/media operation and destructive-action confirmations
 - [ ] Device QA for permissions, errors and role-isolation
