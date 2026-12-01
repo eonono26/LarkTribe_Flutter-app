@@ -310,24 +310,29 @@ class ProductListItem {
   });
 
   String? modelGlbForColor(String color) {
+    final wanted = color.trim().toLowerCase();
     for (final asset in arAssets) {
       if (asset.status == 'succeeded' &&
-          asset.color.toLowerCase() == color.trim().toLowerCase() &&
+          asset.color.toLowerCase() == wanted &&
           (asset.glbUrl?.isNotEmpty ?? false)) {
         return asset.glbUrl;
       }
     }
+    // Do not show a different colour's model as if it matched the selection.
+    if (arAssets.isNotEmpty) return null;
     return model3dUrl;
   }
 
   String? modelUsdzForColor(String color) {
+    final wanted = color.trim().toLowerCase();
     for (final asset in arAssets) {
       if (asset.status == 'succeeded' &&
-          asset.color.toLowerCase() == color.trim().toLowerCase() &&
+          asset.color.toLowerCase() == wanted &&
           (asset.usdzUrl?.isNotEmpty ?? false)) {
         return asset.usdzUrl;
       }
     }
+    if (arAssets.isNotEmpty) return null;
     return model3dIosUrl;
   }
 
