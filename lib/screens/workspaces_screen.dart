@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -24,6 +25,14 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
   Map<String, dynamic> _vendorStats = {};
   List<Map<String, dynamic>> _vendorProducts = [];
   List<Map<String, dynamic>> _vendorOrders = [];
+  List<Map<String, dynamic>> _vendorCoupons = [];
+  List<Map<String, dynamic>> _pricingSuggestions = [];
+  List<Map<String, dynamic>> _demandForecast = [];
+  final _couponCode = TextEditingController();
+  final _couponPercent = TextEditingController();
+  final _couponAmount = TextEditingController();
+  Timer? _locationTimer;
+  File? _storeLogo;
   Map<String, dynamic> _driver = {};
   List<Map<String, dynamic>> _myDeliveries = [];
   List<Map<String, dynamic>> _availableDeliveries = [];
@@ -50,6 +59,8 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
     _storeName.dispose(); _storeSlug.dispose(); _storeDescription.dispose();
     _productName.dispose(); _productPrice.dispose(); _productStock.dispose();
     _productDescription.dispose(); _productCategory.dispose();
+    _couponCode.dispose(); _couponPercent.dispose(); _couponAmount.dispose();
+    _locationTimer?.cancel();
     super.dispose();
   }
 
@@ -79,11 +90,14 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
 
   Future<void> _loadVendor() async {
     final api = ApiService.instance;
-    final values = await Future.wait([api.vendorProfile(), api.vendorDashboard(), api.vendorProducts(), api.vendorOrderItems()]);
+    final values = await Future.wait([api.vendorProfile(), api.vendorDashboard(), api.vendorProducts(), api.vendorOrderItems(), api.vendorCoupons()]);
     _vendor = values[0] as Map<String, dynamic>;
     _vendorStats = values[1] as Map<String, dynamic>;
     _vendorProducts = values[2] as List<Map<String, dynamic>>;
     _vendorOrders = values[3] as List<Map<String, dynamic>>;
+    _vendorCoupons = values[4] as List<Map<String, dynamic>>;
+    try { _pricingSuggestions = await api.vendorPricingSuggestions(); } catch (_) { _pricingSuggestions = []; }
+    try { _demandForecast = await api.vendorDemandForecast(); } catch (_) { _demandForecast = []; }
   }
 
   Future<void> _loadDriver() async {
@@ -191,6 +205,14 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
   Future<void> _driverToggle() async {
     _driver = await ApiService.instance.driverUpdate({'is_online': !(_driver['is_online'] == true)});
     await _loadDriver();
+    if (_driver['is_online'] == true) {
+      _locationTimer?.cancel();
+      await _driverLocation();
+      _locationTimer = Timer.periodic(const Duration(seconds: 15), (_) => _driverLocation());
+    } else {
+      _locationTimer?.cancel();
+      _locationTimer = null;
+    }
     if (mounted) setState(() {});
   }
 
@@ -250,6 +272,59 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
       OutlinedButton.icon(onPressed: _pickProductImage, icon: const Icon(Icons.image_outlined), label: Text(_productImage == null ? 'Choose product image' : 'Image selected')),
       const SizedBox(height: 8),
       InkButton('Create product', loading: _acting, onPressed: _acting || status != 'approved' ? null : _createProduct),
+      const SizedBox(height: 24),
+      Text('PROMOTIONS & COUPONS', style: AppType.labelCaps(AppColors.ink)),
+      const SizedBox(height: 8),
+      _field(_couponCode, 'Coupon code'),
+      _field(_couponPercent, 'Percent off (optional)', type: TextInputType.number),
+      _field(_couponAmount, 'Amount off in KSh (optional)', type: const TextInputType.numberWithOptions(decimal: true)),
+      OutlinedButton(onPressed: _acting ? null : () async {
+        final percent = int.tryParse(_couponPercent.text.trim());
+        final amount = double.tryParse(_couponAmount.text.trim());
+        if (_couponCode.text.trim().isEmpty || (percent == null && amount == null)) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enter a coupon code and either a percentage or amount discount.')));
+          return;
+        }
+        setState(() => _acting = true);
+        try {
+          await ApiService.instance.vendorSaveCoupon({
+            'code': _couponCode.text.trim().toUpperCase(),
+            if (percent != null) 'percent_off': percent,
+            if (amount != null) 'amount_off': amount,
+            'active': true, 'is_public': true,
+          });
+          _couponCode.clear(); _couponPercent.clear(); _couponAmount.clear();
+          await _loadVendor(); if (mounted) setState(() {});
+        } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()))); }
+        finally { if (mounted) setState(() => _acting = false); }
+      }, child: const Text('Create coupon')),
+      for (final coupon in _vendorCoupons) ListTile(
+        title: Text(coupon['code']?.toString() ?? ''),
+        subtitle: Text(coupon['percent_off'] != null ? '${coupon['percent_off']}% off' : 'KSh ${coupon['amount_off'] ?? ''} off'),
+        trailing: IconButton(icon: const Icon(Icons.delete_outline), onPressed: () async {
+          await ApiService.instance.vendorDeleteCoupon((coupon['id'] as num).toInt()); await _loadVendor(); if (mounted) setState(() {});
+        }),
+      ),
+      if (_pricingSuggestions.isNotEmpty || _demandForecast.isNotEmpty) ...[
+        const SizedBox(height: 22),
+        Text('AI INVENTORY INTELLIGENCE', style: AppType.labelCaps(AppColors.ink)),
+        for (final suggestion in _pricingSuggestions) ListTile(
+          title: Text(suggestion['product_name']?.toString() ?? 'Pricing recommendation'),
+          subtitle: Text(suggestion['suggested_price']?.toString() ?? suggestion['reason']?.toString() ?? 'Suggested price available'),
+          trailing: TextButton(onPressed: () async {
+            final id = suggestion['product_id'] ?? suggestion['id'];
+            if (id is num) { await ApiService.instance.vendorApplyPricingSuggestion(id.toInt()); await _loadVendor(); if (mounted) setState(() {}); }
+          }, child: const Text('Apply')),
+        ),
+        for (final forecast in _demandForecast) ListTile(
+          title: Text(forecast['product_name']?.toString() ?? 'Demand forecast'),
+          subtitle: Text('Suggested reorder: ${forecast['reorder_quantity'] ?? forecast['suggested_quantity'] ?? '—'}'),
+          trailing: TextButton(onPressed: () async {
+            final id = forecast['product_id'] ?? forecast['id'];
+            if (id is num) await ApiService.instance.vendorRequestReorder(id.toInt());
+          }, child: const Text('Request stock')),
+        ),
+      ],
       const SizedBox(height: 24),
       Text('YOUR PRODUCTS', style: AppType.labelCaps(AppColors.ink)),
       for (final p in _vendorProducts) ListTile(
@@ -367,6 +442,7 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
     _field(_storeName, 'Store name'),
     _field(_storeSlug, 'Store URL slug (optional)'),
     _field(_storeDescription, 'What do you sell?', lines: 4),
+    OutlinedButton.icon(onPressed: () async { final x = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 85); if (x != null && mounted) setState(() => _storeLogo = File(x.path)); }, icon: const Icon(Icons.image_outlined), label: Text(_storeLogo == null ? 'Choose store logo' : 'Logo selected')),
     InkButton('Submit vendor application', loading: _acting, onPressed: _acting ? null : _applyVendor),
     const SizedBox(height: 14),
     Text('Already a vendor? Sign in with your vendor account in Profile, then reopen this workspace.', style: AppType.bodySm(AppColors.subtext)),
