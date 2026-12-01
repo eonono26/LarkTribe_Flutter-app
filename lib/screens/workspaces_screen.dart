@@ -50,6 +50,10 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
   final _productDescription = TextEditingController();
   final _productCategory = TextEditingController();
   File? _productImage;
+  List<Category> _vendorCategories = [];
+  int? _selectedCategoryId;
+  String _productGender = 'unisex';
+  final _productSku = TextEditingController();
 
   @override
   void initState() { super.initState(); _bootstrap(); }
@@ -58,7 +62,7 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
   void dispose() {
     _storeName.dispose(); _storeSlug.dispose(); _storeDescription.dispose();
     _productName.dispose(); _productPrice.dispose(); _productStock.dispose();
-    _productDescription.dispose(); _productCategory.dispose();
+    _productDescription.dispose(); _productCategory.dispose(); _productSku.dispose();
     _couponCode.dispose(); _couponPercent.dispose(); _couponAmount.dispose();
     _locationTimer?.cancel();
     super.dispose();
@@ -90,12 +94,13 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
 
   Future<void> _loadVendor() async {
     final api = ApiService.instance;
-    final values = await Future.wait([api.vendorProfile(), api.vendorDashboard(), api.vendorProducts(), api.vendorOrderItems(), api.vendorCoupons()]);
+    final values = await Future.wait([api.vendorProfile(), api.vendorDashboard(), api.vendorProducts(), api.vendorOrderItems(), api.vendorCoupons(), api.categories()]);
     _vendor = values[0] as Map<String, dynamic>;
     _vendorStats = values[1] as Map<String, dynamic>;
     _vendorProducts = values[2] as List<Map<String, dynamic>>;
     _vendorOrders = values[3] as List<Map<String, dynamic>>;
     _vendorCoupons = values[4] as List<Map<String, dynamic>>;
+    _vendorCategories = values[5] as List<Category>;
     try { _pricingSuggestions = await api.vendorPricingSuggestions(); } catch (_) { _pricingSuggestions = []; }
     try { _demandForecast = await api.vendorDemandForecast(); } catch (_) { _demandForecast = []; }
   }
@@ -148,7 +153,7 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
       final slug = _storeSlug.text.trim().isEmpty
         ? _storeName.text.toLowerCase().trim().replaceAll(RegExp(r'[^a-z0-9]+'), '-').replaceAll(RegExp(r'^-|-$'), '')
         : _storeSlug.text.trim();
-      await ApiService.instance.vendorApply(storeName: _storeName.text.trim(), slug: slug, description: _storeDescription.text.trim());
+      await ApiService.instance.vendorApply(storeName: _storeName.text.trim(), slug: slug, description: _storeDescription.text.trim(), logo: _storeLogo);
       await _bootstrap();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Vendor application submitted.')));
     } catch (e) {
@@ -157,7 +162,7 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
   }
 
   Future<void> _createProduct() async {
-    final categoryId = int.tryParse(_productCategory.text.trim());
+    final categoryId = _selectedCategoryId ?? int.tryParse(_productCategory.text.trim());
     final price = double.tryParse(_productPrice.text.trim());
     final stock = int.tryParse(_productStock.text.trim());
     if (_productName.text.trim().isEmpty || categoryId == null || price == null || stock == null) {
@@ -168,13 +173,14 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
     try {
       final p = await ApiService.instance.vendorSaveProduct({
         'name': _productName.text.trim(), 'description': _productDescription.text.trim(),
-        'category': categoryId, 'price': price, 'stock': stock,
+        'category': categoryId, 'price': price, 'stock': stock, 'gender': _productGender,
+        if (_productSku.text.trim().isNotEmpty) 'sku': _productSku.text.trim(),
       });
       if (_productImage != null && p['id'] is num) {
         await ApiService.instance.vendorUploadProductImage((p['id'] as num).toInt(), _productImage!, primary: true);
       }
       _productName.clear(); _productPrice.clear(); _productStock.text = '1';
-      _productDescription.clear(); _productCategory.clear(); _productImage = null;
+      _productDescription.clear(); _productCategory.clear(); _productSku.clear(); _selectedCategoryId = null; _productImage = null;
       await _loadVendor();
       if (mounted) setState(() {});
     } catch (e) {
@@ -265,7 +271,21 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
       Text('ADD A PRODUCT', style: AppType.labelCaps(AppColors.ink)),
       const SizedBox(height: 10),
       _field(_productName, 'Product name'),
-      _field(_productCategory, 'Category ID (choose from your catalogue)', type: TextInputType.number),
+      if (_vendorCategories.isNotEmpty) DropdownButtonFormField<int>(
+        value: _selectedCategoryId,
+        decoration: const InputDecoration(labelText: 'Category', filled: true, fillColor: Colors.white, border: OutlineInputBorder()),
+        items: _vendorCategories.map((cat) => DropdownMenuItem(value: cat.id, child: Text(cat.name))).toList(),
+        onChanged: (value) => setState(() => _selectedCategoryId = value),
+      ) else _field(_productCategory, 'Category ID', type: TextInputType.number),
+      const SizedBox(height: 10),
+      DropdownButtonFormField<String>(
+        value: _productGender,
+        decoration: const InputDecoration(labelText: 'Collection', filled: true, fillColor: Colors.white, border: OutlineInputBorder()),
+        items: const [DropdownMenuItem(value: 'girls', child: Text('Girls')), DropdownMenuItem(value: 'boys', child: Text('Boys')), DropdownMenuItem(value: 'unisex', child: Text('Unisex'))],
+        onChanged: (value) => setState(() => _productGender = value ?? 'unisex'),
+      ),
+      const SizedBox(height: 10),
+      _field(_productSku, 'SKU (optional)'),
       _field(_productPrice, 'Price (KSh)', type: const TextInputType.numberWithOptions(decimal: true)),
       _field(_productStock, 'Stock quantity', type: TextInputType.number),
       _field(_productDescription, 'Description', lines: 3),
@@ -330,9 +350,36 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
       for (final p in _vendorProducts) ListTile(
         title: Text(p['name']?.toString() ?? 'Product'),
         subtitle: Text('${p['status'] ?? 'pending'} · KSh ${p['price'] ?? ''} · stock ${p['stock'] ?? 0}'),
-        trailing: IconButton(icon: const Icon(Icons.delete_outline), onPressed: () async {
-          await ApiService.instance.vendorDeleteProduct((p['id'] as num).toInt()); await _loadVendor(); if (mounted) setState(() {});
-        }),
+        trailing: PopupMenuButton<String>(onSelected: (action) async {
+          final id = (p['id'] as num).toInt();
+          if (action == 'delete') {
+            await ApiService.instance.vendorDeleteProduct(id);
+          } else if (action == 'front' || action == 'back') {
+            final x = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 88, maxWidth: 1800);
+            if (x != null) await ApiService.instance.vendorUploadProductImage(id, File(x.path), view: action, primary: action == 'front');
+          } else if (action == 'edit') {
+            final name = TextEditingController(text: p['name']?.toString() ?? '');
+            final price = TextEditingController(text: p['price']?.toString() ?? '');
+            final stock = TextEditingController(text: p['stock']?.toString() ?? '0');
+            final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+              title: const Text('Edit product'),
+              content: Column(mainAxisSize: MainAxisSize.min, children: [
+                TextField(controller: name, decoration: const InputDecoration(labelText: 'Name')),
+                TextField(controller: price, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Price')),
+                TextField(controller: stock, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Stock')),
+              ]),
+              actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')), TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save'))],
+            ));
+            if (ok == true) await ApiService.instance.vendorSaveProduct({'name': name.text.trim(), 'price': double.tryParse(price.text) ?? 0, 'stock': int.tryParse(stock.text) ?? 0}, id: id);
+            name.dispose(); price.dispose(); stock.dispose();
+          }
+          await _loadVendor(); if (mounted) setState(() {});
+        }, itemBuilder: (_) => const [
+          PopupMenuItem(value: 'edit', child: Text('Edit name, price & stock')),
+          PopupMenuItem(value: 'front', child: Text('Upload front image')),
+          PopupMenuItem(value: 'back', child: Text('Upload back image')),
+          PopupMenuItem(value: 'delete', child: Text('Delete product')),
+        ]),
       ),
       const SizedBox(height: 20),
       Text('ORDER FULFILMENT', style: AppType.labelCaps(AppColors.ink)),
