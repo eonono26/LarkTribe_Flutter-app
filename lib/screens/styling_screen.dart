@@ -3,7 +3,6 @@ import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/auth_gate.dart';
 import '../widgets/common.dart';
-import '../widgets/form_bits.dart';
 
 /// Personal styling session request (Stitch screen 13). There is no booking
 /// endpoint in the backend, so the request is filed as a support ticket
