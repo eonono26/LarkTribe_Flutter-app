@@ -59,6 +59,8 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
   List<File> _productImages = [];
   List<Category> _vendorCategories = [];
   List<AgeGroup> _vendorAgeGroups = [];
+  List<Brand> _vendorBrands = [];
+  int? _selectedBrandId;
   final Set<int> _selectedAgeGroupIds = {};
   int? _selectedCategoryId;
   String _productGender = 'unisex';
@@ -103,7 +105,7 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
 
   Future<void> _loadVendor() async {
     final api = ApiService.instance;
-    final values = await Future.wait([api.vendorProfile(), api.vendorDashboard(), api.vendorProducts(), api.vendorOrderItems(), api.vendorCoupons(), api.categories(), api.ageGroups()]);
+    final values = await Future.wait([api.vendorProfile(), api.vendorDashboard(), api.vendorProducts(), api.vendorOrderItems(), api.vendorCoupons(), api.categories(), api.ageGroups(), api.brands()]);
     _vendor = values[0] as Map<String, dynamic>;
     _vendorStats = values[1] as Map<String, dynamic>;
     _vendorProducts = values[2] as List<Map<String, dynamic>>;
@@ -111,6 +113,7 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
     _vendorCoupons = values[4] as List<Map<String, dynamic>>;
     _vendorCategories = values[5] as List<Category>;
     _vendorAgeGroups = values[6] as List<AgeGroup>;
+    _vendorBrands = values[7] as List<Brand>;
     try { _pricingSuggestions = await api.vendorPricingSuggestions(); } catch (_) { _pricingSuggestions = []; }
     try { _demandForecast = await api.vendorDemandForecast(); } catch (_) { _demandForecast = []; }
   }
@@ -202,6 +205,7 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
         'name': _productName.text.trim(), 'description': _productDescription.text.trim(),
         'category': categoryId, 'price': price, 'stock': stock, 'gender': _productGender,
         'age_groups': _selectedAgeGroupIds.toList(),
+        if (_selectedBrandId != null) 'brand': _selectedBrandId,
         if (_productComparePrice.text.trim().isNotEmpty) 'compare_at_price': double.tryParse(_productComparePrice.text.trim()),
         if (_productSku.text.trim().isNotEmpty) 'sku': _productSku.text.trim(),
       });
@@ -212,7 +216,7 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
         }
       }
       _productName.clear(); _productPrice.clear(); _productStock.text = '1';
-      _productDescription.clear(); _productCategory.clear(); _productSku.clear(); _productComparePrice.clear(); _selectedCategoryId = null; _selectedAgeGroupIds.clear(); _productImages = [];
+      _productDescription.clear(); _productCategory.clear(); _productSku.clear(); _productComparePrice.clear(); _selectedCategoryId = null; _selectedBrandId = null; _selectedAgeGroupIds.clear(); _productImages = [];
       await _loadVendor();
       if (mounted) setState(() {});
     } catch (e) {
@@ -231,6 +235,8 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
     final rawCategory = product['category'];
     int? categoryId = rawCategory is num ? rawCategory.toInt() : rawCategory is Map ? (rawCategory['id'] as num?)?.toInt() : null;
     String gender = product['gender']?.toString() ?? 'unisex';
+    final rawBrand = product['brand'];
+    int? brandId = rawBrand is num ? rawBrand.toInt() : rawBrand is Map ? (rawBrand['id'] as num?)?.toInt() : null;
     final ages = <int>{};
     for (final value in (product['age_groups'] as List? ?? const [])) {
       if (value is num) ages.add(value.toInt());
@@ -247,6 +253,12 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
           value: categoryId, decoration: const InputDecoration(labelText: 'Category'),
           items: _vendorCategories.map((v) => DropdownMenuItem(value: v.id, child: Text(v.name))).toList(),
           onChanged: (v) => setLocal(() => categoryId = v),
+        ),
+        DropdownButtonFormField<int?>(
+          value: brandId,
+          decoration: const InputDecoration(labelText: 'Brand (optional)'),
+          items: [const DropdownMenuItem<int?>(value: null, child: Text('No brand')), ..._vendorBrands.map((brand) => DropdownMenuItem<int?>(value: brand.id, child: Text(brand.name)))],
+          onChanged: (v) => setLocal(() => brandId = v),
         ),
         DropdownButtonFormField<String>(
           value: ['girls','boys','unisex'].contains(gender) ? gender : 'unisex',
@@ -290,7 +302,7 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
       try {
         await ApiService.instance.vendorSaveProduct({
           'name': name.text.trim(), 'description': description.text.trim(),
-          'category': categoryId, 'gender': gender, 'age_groups': ages.toList(),
+          'category': categoryId, 'brand': brandId, 'gender': gender, 'age_groups': ages.toList(),
           'price': double.tryParse(price.text), 'compare_at_price': compare.text.trim().isEmpty ? null : double.tryParse(compare.text),
           'stock': int.tryParse(stock.text), 'sku': sku.text.trim(),
         }, id: id);
@@ -905,6 +917,15 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
         onChanged: (value) => setState(() => _selectedCategoryId = value),
       ) else _field(_productCategory, 'Category ID', type: TextInputType.number),
       const SizedBox(height: 10),
+      if (_vendorBrands.isNotEmpty) ...[
+        const SizedBox(height: 10),
+        DropdownButtonFormField<int?>(
+          value: _selectedBrandId,
+          decoration: const InputDecoration(labelText: 'Brand (optional)', filled: true, fillColor: Colors.white, border: OutlineInputBorder()),
+          items: [const DropdownMenuItem<int?>(value: null, child: Text('No brand')), ..._vendorBrands.map((brand) => DropdownMenuItem<int?>(value: brand.id, child: Text(brand.name)))],
+          onChanged: (value) => setState(() => _selectedBrandId = value),
+        ),
+      ],
       DropdownButtonFormField<String>(
         value: _productGender,
         decoration: const InputDecoration(labelText: 'Collection', filled: true, fillColor: Colors.white, border: OutlineInputBorder()),
