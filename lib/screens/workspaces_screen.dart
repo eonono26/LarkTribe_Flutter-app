@@ -1060,6 +1060,21 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
         Text('TOP CITIES', style: AppType.labelCaps(AppColors.ink)),
         for (final city in (_adminAi['top_cities'] as List? ?? const []))
           ListTile(title: Text(city['city']?.toString() ?? 'Unknown'), subtitle: Text('${city['visits'] ?? 0} visits · ${city['shoppers'] ?? 0} shoppers')),
+        final forecast = (_adminAi['sales_forecast'] as Map?) ?? const {};
+        Text('SALES FORECAST', style: AppType.labelCaps(AppColors.ink)),
+        Text('Projected next week · KSh ${forecast['projected_next_week_revenue'] ?? 0}', style: AppType.headlineSm(AppColors.ink)),
+        const SizedBox(height: 14),
+        Text('AT-RISK CUSTOMERS', style: AppType.labelCaps(AppColors.ink)),
+        for (final customer in (_adminAi['at_risk_customers'] as List? ?? const []).take(6))
+          ListTile(dense: true, contentPadding: EdgeInsets.zero,
+            title: Text(customer['customer_name']?.toString() ?? customer['username']?.toString() ?? 'Customer'),
+            subtitle: Text('${customer['segment'] ?? 'at risk'} · LTV KSh ${customer['monetary'] ?? 0}')),
+        Text('MARKETING SUGGESTIONS', style: AppType.labelCaps(AppColors.ink)),
+        for (final suggestion in (_adminAi['marketing_suggestions'] as List? ?? const []).take(5))
+          ListTile(dense: true, contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.auto_awesome_outlined, size: 18),
+            title: Text(suggestion is Map ? (suggestion['title']?.toString() ?? 'Suggestion') : suggestion.toString()),
+            subtitle: suggestion is Map ? Text((suggestion['description'] ?? suggestion['message'] ?? '').toString()) : null),
         Text('FLAGGED ORDERS', style: AppType.labelCaps(AppColors.ink)),
         for (final item in (_adminAi['flagged_orders'] as List? ?? const []))
           ListTile(title: Text('Order ${item['order_number'] ?? item['order'] ?? ''}'), subtitle: Text(item['reason']?.toString() ?? 'Review required')),
