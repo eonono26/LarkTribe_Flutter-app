@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../models/models.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
-import '../widgets/auth_gate.dart';
 import '../widgets/common.dart';
 
 class CouponsScreen extends StatefulWidget {
