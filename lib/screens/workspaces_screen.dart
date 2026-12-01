@@ -37,6 +37,9 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
   List<Map<String, dynamic>> _myDeliveries = [];
   List<Map<String, dynamic>> _availableDeliveries = [];
   Map<String, dynamic> _admin = {};
+  Map<String, dynamic> _adminAi = {};
+  String _logoUrl = '';
+  File? _brandingLogo;
   String _adminSection = 'overview';
   List<Map<String, dynamic>> _adminRows = [];
   bool _acting = false;
@@ -140,9 +143,20 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
       'brands': '/admin-panel/brands/',
       'departments': '/admin-panel/departments/',
       'age groups': '/admin-panel/age-groups/',
+      'drivers': '/delivery/admin/drivers/',
     };
     setState(() { _adminSection = section; _adminRows = []; });
     if (section == 'overview') return;
+    if (section == 'ai insights') {
+      try { _adminAi = await ApiService.instance.adminAIDashboard(); if (mounted) setState(() {}); }
+      catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()))); }
+      return;
+    }
+    if (section == 'branding') {
+      try { final config = await ApiService.instance.publicIntegrationsConfig(); _logoUrl = config['logo_url']?.toString() ?? ''; if (mounted) setState(() {}); }
+      catch (_) {}
+      return;
+    }
     try {
       final rows = await ApiService.instance.adminList(paths[section]!);
       if (mounted) setState(() => _adminRows = rows);
@@ -370,6 +384,9 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
       final resource = _adminSection == 'promotions' ? 'coupons' : _adminSection == 'videos' ? 'showcase-videos' : 'campaigns';
       await ApiService.instance.adminMutate('PATCH', '/promotions/$resource/$id/', body: {'active': !(row['active'] == true)});
       await _loadAdminSection(_adminSection);
+    } else if (_adminSection == 'drivers') {
+      await ApiService.instance.adminMutate('PATCH', '/delivery/admin/drivers/$id/', body: {'is_active': !(row['is_active'] == true)});
+      await _loadAdminSection(_adminSection);
     } else if (_adminSection == 'users') {
       await ApiService.instance.adminMutate('PATCH', '/admin-panel/users/$id/', body: {'is_active': !(row['is_active'] == true)});
       await _loadAdminSection(_adminSection);
@@ -378,6 +395,46 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
       await ApiService.instance.adminMutate('PATCH', '/admin-panel/$endpoint/$id/', body: {'is_active': !(row['is_active'] == true)});
       await _loadAdminSection(_adminSection);
     }
+  }
+
+  Future<void> _createDriver() async {
+    final username = TextEditingController();
+    final password = TextEditingController();
+    final first = TextEditingController();
+    final last = TextEditingController();
+    final email = TextEditingController();
+    final phone = TextEditingController();
+    final plate = TextEditingController();
+    String vehicle = 'bike';
+    final accepted = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('Create driver account'),
+      content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: username, decoration: const InputDecoration(labelText: 'Username')),
+        TextField(controller: password, obscureText: true, decoration: const InputDecoration(labelText: 'Temporary password (8+ characters)')),
+        TextField(controller: first, decoration: const InputDecoration(labelText: 'First name')),
+        TextField(controller: last, decoration: const InputDecoration(labelText: 'Last name')),
+        TextField(controller: email, decoration: const InputDecoration(labelText: 'Email')),
+        TextField(controller: phone, decoration: const InputDecoration(labelText: 'Phone')),
+        TextField(controller: plate, decoration: const InputDecoration(labelText: 'Vehicle plate')),
+        DropdownButtonFormField<String>(value: vehicle, decoration: const InputDecoration(labelText: 'Vehicle'),
+          items: const [DropdownMenuItem(value: 'bicycle', child: Text('Bicycle')), DropdownMenuItem(value: 'bike', child: Text('Motorbike')), DropdownMenuItem(value: 'car', child: Text('Car')), DropdownMenuItem(value: 'van', child: Text('Van'))],
+          onChanged: (v) => vehicle = v ?? 'bike'),
+      ])),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Create driver'))],
+    ));
+    if (accepted == true) {
+      try {
+        await ApiService.instance.adminCreateDriver({
+          'username': username.text.trim(), 'password': password.text,
+          'first_name': first.text.trim(), 'last_name': last.text.trim(),
+          'account_email': email.text.trim(), 'phone': phone.text.trim(),
+          'vehicle_type': vehicle, 'vehicle_plate': plate.text.trim(),
+        });
+        await _loadAdminSection('drivers');
+      } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()))); }
+    }
+    username.dispose(); password.dispose(); first.dispose(); last.dispose(); email.dispose(); phone.dispose(); plate.dispose();
   }
 
   Future<void> _adminAction(String path, {Object? body}) async {
@@ -595,7 +652,7 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
   ]);
 
   Widget _adminView() {
-    final sections = ['overview','products','orders','dispatch','vendors','users','support','promotions','campaigns','videos','departments','categories','brands','age groups'];
+    final sections = ['overview','products','orders','dispatch','drivers','vendors','users','support','promotions','campaigns','videos','departments','categories','brands','age groups','ai insights','branding'];
     return ListView(padding: const EdgeInsets.all(AppSpacing.pageGutter), children: [
       const Eyebrow('Platform operations'),
       Text('Control room.', style: AppType.display(AppColors.ink).copyWith(fontSize: 36)),
@@ -614,7 +671,31 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
         ]),
         const SizedBox(height: 10),
         const Text('Choose a workspace section above to load live records.'),
+      ] else if (_adminSection == 'ai insights') ...[
+        Text('CUSTOMER SEGMENTS', style: AppType.labelCaps(AppColors.ink)),
+        Text((_adminAi['customer_segments'] ?? {}).toString(), style: AppType.bodyMd(AppColors.ink)),
+        const SizedBox(height: 16),
+        Text('TOP CITIES', style: AppType.labelCaps(AppColors.ink)),
+        for (final city in (_adminAi['top_cities'] as List? ?? const []))
+          ListTile(title: Text(city['city']?.toString() ?? 'Unknown'), subtitle: Text('${city['visits'] ?? 0} visits · ${city['shoppers'] ?? 0} shoppers')),
+        Text('FLAGGED ORDERS', style: AppType.labelCaps(AppColors.ink)),
+        for (final item in (_adminAi['flagged_orders'] as List? ?? const []))
+          ListTile(title: Text('Order ${item['order_number'] ?? item['order'] ?? ''}'), subtitle: Text(item['reason']?.toString() ?? 'Review required')),
+        OutlinedButton(onPressed: () async { await ApiService.instance.adminAction('/ai/admin/segments/recompute/'); await _loadAdminSection('ai insights'); }, child: const Text('Recompute customer segments')),
+      ] else if (_adminSection == 'branding') ...[
+        Text('STOREFRONT LOGO', style: AppType.labelCaps(AppColors.ink)),
+        const SizedBox(height: 12),
+        if (_logoUrl.isNotEmpty) Image.network(_logoUrl, height: 90, fit: BoxFit.contain) else const Text('No custom logo uploaded.'),
+        OutlinedButton.icon(onPressed: () async {
+          final x = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 90);
+          if (x != null && mounted) setState(() => _brandingLogo = File(x.path));
+        }, icon: const Icon(Icons.image_outlined), label: Text(_brandingLogo == null ? 'Choose new logo' : 'Logo selected')),
+        InkButton('Save storefront logo', onPressed: _brandingLogo == null ? null : () async {
+          try { final data = await ApiService.instance.uploadSiteBranding(_brandingLogo!); _logoUrl = data['logo_url']?.toString() ?? _logoUrl; _brandingLogo = null; if (mounted) setState(() {}); }
+          catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()))); }
+        }),
       ] else ...[
+        if (_adminSection == 'drivers') Align(alignment: Alignment.centerRight, child: OutlinedButton.icon(onPressed: _createDriver, icon: const Icon(Icons.add), label: const Text('Create driver'))),
         if (['departments','categories','brands','age groups','promotions','campaigns','videos'].contains(_adminSection)) Align(alignment: Alignment.centerRight, child: OutlinedButton.icon(onPressed: _createAdminRecord, icon: const Icon(Icons.add), label: const Text('Create new'))),
         Text('${_adminRows.length} records', style: AppType.bodySm(AppColors.subtext)),
         for (final row in _adminRows) Card(color: Colors.white, child: ListTile(
@@ -637,6 +718,7 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
                 PopupMenuItem(value: 'resolve', child: Text('Resolve ticket')),
               ];
               if (_adminSection == 'dispatch') return const [PopupMenuItem(value: 'assign', child: Text('Assign driver'))];
+      if (_adminSection == 'drivers') return const [PopupMenuItem(value: 'toggle', child: Text('Activate / deactivate driver'))];
               if (['promotions','campaigns','videos'].contains(_adminSection)) return const [PopupMenuItem(value: 'toggle', child: Text('Toggle active'))];
               if (_adminSection == 'users') return const [PopupMenuItem(value: 'toggle', child: Text('Activate / deactivate'))];
               return const [PopupMenuItem(value: 'toggle', child: Text('Activate / deactivate'))];
