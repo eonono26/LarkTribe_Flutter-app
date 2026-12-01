@@ -149,7 +149,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  void _openList(String title, {String? eyebrow, String? ordering, bool? onSale, String? departmentSlug}) {
+  void _openList(String title, {String? eyebrow, String? ordering, bool? onSale, String? departmentSlug, String? gender, String? stage, String? categorySlug, String? ageGroupSlug}) {
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -159,6 +159,10 @@ class _HomeScreenState extends State<HomeScreen> {
           ordering: ordering,
           onSale: onSale,
           departmentSlug: departmentSlug,
+          gender: gender,
+          stage: stage,
+          categorySlug: categorySlug,
+          ageGroupSlug: ageGroupSlug,
         ),
       ),
     );
@@ -213,7 +217,7 @@ class _HomeScreenState extends State<HomeScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('01 — LATEST', style: AppType.headlineLgMobile(AppColors.ink).copyWith(fontSize: 25)),
+                Text('EDITORIAL · JUST ADDED', style: AppType.labelCaps(AppColors.ink)),
               ]),
               TextButton(
                 onPressed: () => _openList('New Arrivals', eyebrow: 'Just landed', ordering: '-created_at'),
@@ -287,15 +291,47 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _categoryPillars() {
+    final pillars = <({String label, IconData icon, VoidCallback onTap})>[
+      (label: 'Babies', icon: Icons.child_friendly_outlined, onTap: () => _openList('Babies', stage: 'baby')),
+      (label: 'Kids', icon: Icons.toys_outlined, onTap: () => _openList('Kids', stage: 'kids')),
+      (label: 'Women', icon: Icons.woman_2_outlined, onTap: () => _openList('Women', departmentSlug: 'women')),
+      (label: 'Men', icon: Icons.man_2_outlined, onTap: () => _openList('Men', departmentSlug: 'men')),
+    ];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.pageGutter, 22, AppSpacing.pageGutter, 4),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('SHOP BY CATEGORY', style: AppType.labelCaps(AppColors.subtext)),
+        const SizedBox(height: 12),
+        GridView.count(
+          crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
+          crossAxisSpacing: 9, mainAxisSpacing: 9, childAspectRatio: 2.9,
+          children: pillars.map((pillar) => Material(
+            color: AppColors.stone100,
+            child: InkWell(onTap: pillar.onTap, child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 13),
+              child: Row(children: [
+                Icon(pillar.icon, color: AppColors.ink, size: 19),
+                const SizedBox(width: 9),
+                Expanded(child: Text(pillar.label, style: AppType.headlineSm(AppColors.ink))),
+                const Icon(Icons.arrow_forward, size: 15, color: AppColors.subtext),
+              ]),
+            )),
+          )).toList(),
+        ),
+      ]),
+    );
+  }
+
   Widget _storyCircles() {
     final stories = <({String label, List<ProductListItem> products, VoidCallback onTap})>[
       (label: 'New in', products: _newArrivals, onTap: () => _openList('New in', ordering: '-created_at')),
       (label: 'Girls', products: _newArrivals.where((p) => p.gender == 'girls').toList(), onTap: () => _openList('Girls', gender: 'girls')),
       (label: 'Boys', products: _newArrivals.where((p) => p.gender == 'boys').toList(), onTap: () => _openList('Boys', gender: 'boys')),
       (label: 'Sale', products: _onSale, onTap: () => _openList('The Sale Edit', onSale: true, ordering: '-discount_percentage')),
-      (label: 'In 3D', products: _newArrivals, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ShowroomScreen()))),
+      (label: 'In 3D', products: _newArrivals.where((p) => p.has3dModel).toList(), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ShowroomScreen()))),
     ];
-    final visible = stories.where((s) => s.products.isNotEmpty || s.label == 'In 3D').toList();
+    final visible = stories.where((s) => s.products.isNotEmpty).toList();
     if (visible.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 18, bottom: 8),
@@ -497,6 +533,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             heroCampaigns.isNotEmpty
                                 ? HeroCarousel(campaigns: heroCampaigns)
                                 : _fallbackHero(),
+                            _categoryPillars(),
                             Padding(
                               padding: const EdgeInsets.fromLTRB(AppSpacing.pageGutter, 14, AppSpacing.pageGutter, 2),
                               child: Material(
