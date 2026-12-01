@@ -378,6 +378,12 @@ class ApiService {
   Future<List<ProductListItem>> featuredProducts() =>
       products(ordering: '-created_at', isFeatured: true);
   Future<List<ProductListItem>> newArrivals() => products(ordering: '-created_at');
+
+  Future<List<ProductListItem>> showroomProducts() async {
+    final res = await _req('GET', '/catalog/home/', query: {'lite': '1'});
+    final data = _ok(res) as Map<String, dynamic>;
+    return _mapList(data['showroom_products'], ProductListItem.fromJson);
+  }
   Future<List<ProductListItem>> onSaleProducts() => products(ordering: '-created_at', onSale: true);
   Future<List<ProductListItem>> topRatedProducts() => products(ordering: '-rating_avg');
 
