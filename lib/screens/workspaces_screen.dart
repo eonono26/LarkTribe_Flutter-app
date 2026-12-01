@@ -131,6 +131,8 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
       'dispatch': '/delivery/admin/deliveries/',
       'support': '/notifications/support-tickets/',
       'promotions': '/promotions/coupons/',
+      'campaigns': '/promotions/campaigns/',
+      'videos': '/promotions/showcase-videos/',
       'categories': '/admin-panel/categories/',
       'brands': '/admin-panel/brands/',
       'departments': '/admin-panel/departments/',
@@ -227,6 +229,73 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
     try { await ApiService.instance.driverAction(id, action); await _loadDriver(); }
     catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()))); }
     finally { if (mounted) setState(() => _acting = false); }
+  }
+
+  Future<void> _adminRowAction(Map<String, dynamic> row, String action) async {
+    final id = (row['id'] as num?)?.toInt();
+    if (id == null) return;
+    if (_adminSection == 'vendors') {
+      await _adminAction('/vendors/admin/$id/$action/');
+    } else if (_adminSection == 'products') {
+      await _adminAction('/admin-panel/products/$id/$action/');
+    } else if (_adminSection == 'orders' && action == 'status') {
+      const statuses = ['paid','processing','shipped','delivered','cancelled','refunded'];
+      String selected = row['status']?.toString() ?? 'paid';
+      final choice = await showDialog<String>(context: context, builder: (ctx) => AlertDialog(
+        title: const Text('Update order status'),
+        content: StatefulBuilder(builder: (ctx, setLocal) => DropdownButtonFormField<String>(
+          value: selected, items: statuses.map((s) => DropdownMenuItem(value: s, child: Text(s.toUpperCase()))).toList(),
+          onChanged: (v) => setLocal(() => selected = v ?? selected))),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, selected), child: const Text('Save'))],
+      ));
+      if (choice != null) await _adminAction('/admin-panel/orders/$id/set-status/', body: {'status': choice});
+    } else if (_adminSection == 'support') {
+      if (action == 'resolve') {
+        await _adminAction('/notifications/support-tickets/$id/resolve/');
+      } else {
+        final controller = TextEditingController();
+        final message = await showDialog<String>(context: context, builder: (ctx) => AlertDialog(
+          title: const Text('Reply to customer'),
+          content: TextField(controller: controller, minLines: 2, maxLines: 5, decoration: const InputDecoration(hintText: 'Write a reply')),
+          actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            TextButton(onPressed: () => Navigator.pop(ctx, controller.text.trim()), child: const Text('Send'))],
+        ));
+        if (message != null && message.isNotEmpty) await _adminAction('/notifications/support-tickets/$id/reply/', body: {'message': message});
+        controller.dispose();
+      }
+    } else if (_adminSection == 'dispatch' && action == 'assign') {
+      final drivers = await ApiService.instance.adminDrivers();
+      if (!mounted || drivers.isEmpty) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No driver accounts are available.')));
+        return;
+      }
+      int selected = (drivers.first['id'] as num).toInt();
+      final driverId = await showDialog<int>(context: context, builder: (ctx) => AlertDialog(
+        title: const Text('Assign a driver'),
+        content: StatefulBuilder(builder: (ctx, setLocal) => DropdownButtonFormField<int>(
+          value: selected,
+          items: drivers.map((d) => DropdownMenuItem(value: (d['id'] as num).toInt(), child: Text(d['name']?.toString() ?? d['username']?.toString() ?? 'Driver'))).toList(),
+          onChanged: (v) => setLocal(() => selected = v ?? selected))),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, selected), child: const Text('Assign'))],
+      ));
+      if (driverId != null) {
+        setState(() => _acting = true);
+        try { await ApiService.instance.adminAssignDelivery(id, driverId); await _loadAdminSection('dispatch'); }
+        finally { if (mounted) setState(() => _acting = false); }
+      }
+    } else if (_adminSection == 'promotions') {
+      await ApiService.instance.adminMutate('PATCH', '/promotions/coupons/$id/', body: {'active': !(row['active'] == true)});
+      await _loadAdminSection(_adminSection);
+    } else if (_adminSection == 'users') {
+      await ApiService.instance.adminMutate('PATCH', '/admin-panel/users/$id/', body: {'is_active': !(row['is_active'] == true)});
+      await _loadAdminSection(_adminSection);
+    } else if (['categories','brands','departments','age groups'].contains(_adminSection)) {
+      final endpoint = _adminSection == 'age groups' ? 'age-groups' : _adminSection;
+      await ApiService.instance.adminMutate('PATCH', '/admin-panel/$endpoint/$id/', body: {'is_active': !(row['is_active'] == true)});
+      await _loadAdminSection(_adminSection);
+    }
   }
 
   Future<void> _adminAction(String path, {Object? body}) async {
@@ -444,7 +513,7 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
   ]);
 
   Widget _adminView() {
-    final sections = ['overview','products','orders','dispatch','vendors','users','support','promotions','departments','categories','brands','age groups'];
+    final sections = ['overview','products','orders','dispatch','vendors','users','support','promotions','campaigns','videos','departments','categories','brands','age groups'];
     return ListView(padding: const EdgeInsets.all(AppSpacing.pageGutter), children: [
       const Eyebrow('Platform operations'),
       Text('Control room.', style: AppType.display(AppColors.ink).copyWith(fontSize: 36)),
@@ -458,21 +527,38 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
           _metric('Revenue', 'KSh ${_admin['revenue'] ?? _admin['total_revenue'] ?? 0}'),
         ]),
         Row(children: [
-          _metric('Customers', '${_admin['customers'] ?? _admin['total_customers'] ?? 0}'),
-          _metric('Products', '${_admin['products'] ?? _admin['total_products'] ?? 0}'),
+          _metric('Customers', '${(_admin['totals'] as Map?)?['customers'] ?? 0}'),
+          _metric('Products', '${(_admin['totals'] as Map?)?['products'] ?? 0}'),
         ]),
         const SizedBox(height: 10),
         const Text('Choose a workspace section above to load live records.'),
       ] else ...[
         Text('${_adminRows.length} records', style: AppType.bodySm(AppColors.subtext)),
         for (final row in _adminRows) Card(color: Colors.white, child: ListTile(
-          title: Text(row['name']?.toString() ?? row['store_name']?.toString() ?? row['order_number']?.toString() ?? row['subject']?.toString() ?? row['code']?.toString() ?? 'Record #${row['id'] ?? ''}'),
-          subtitle: Text((row['status'] ?? row['email'] ?? row['description'] ?? '').toString()),
-          trailing: _adminSection == 'vendors' && row['status'] == 'pending'
-            ? TextButton(onPressed: _acting ? null : () => _adminAction('/vendors/admin/${row['id']}/approve/'), child: const Text('Approve'))
-            : _adminSection == 'products' && row['status'] == 'pending'
-              ? TextButton(onPressed: _acting ? null : () => _adminAction('/admin-panel/products/${row['id']}/approve/'), child: const Text('Approve'))
-              : const Icon(Icons.chevron_right),
+          title: Text(row['name']?.toString() ?? row['store_name']?.toString() ?? row['order_number']?.toString() ?? row['subject']?.toString() ?? row['code']?.toString() ?? row['title']?.toString() ?? 'Record #${row['id'] ?? ''}'),
+          subtitle: Text((row['status'] ?? row['email'] ?? row['description'] ?? row['active'] ?? '').toString()),
+          trailing: PopupMenuButton<String>(
+            onSelected: (v) => _adminRowAction(row, v),
+            itemBuilder: (_) {
+              if (_adminSection == 'vendors') return const [
+                PopupMenuItem(value: 'approve', child: Text('Approve vendor')),
+                PopupMenuItem(value: 'suspend', child: Text('Suspend vendor')),
+              ];
+              if (_adminSection == 'products') return const [
+                PopupMenuItem(value: 'approve', child: Text('Approve product')),
+                PopupMenuItem(value: 'reject', child: Text('Reject product')),
+              ];
+              if (_adminSection == 'orders') return const [PopupMenuItem(value: 'status', child: Text('Change order status'))];
+              if (_adminSection == 'support') return const [
+                PopupMenuItem(value: 'reply', child: Text('Reply to customer')),
+                PopupMenuItem(value: 'resolve', child: Text('Resolve ticket')),
+              ];
+              if (_adminSection == 'dispatch') return const [PopupMenuItem(value: 'assign', child: Text('Assign driver'))];
+              if (_adminSection == 'promotions') return const [PopupMenuItem(value: 'toggle', child: Text('Toggle active'))];
+              if (_adminSection == 'users') return const [PopupMenuItem(value: 'toggle', child: Text('Activate / deactivate'))];
+              return const [PopupMenuItem(value: 'toggle', child: Text('Activate / deactivate'))];
+            },
+          ),
         )),
       ],
       const SizedBox(height: 16),
