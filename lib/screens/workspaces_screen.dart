@@ -840,6 +840,14 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
       final name = TextEditingController(text: row['name']?.toString() ?? '');
       final slug = TextEditingController(text: row['slug']?.toString() ?? '');
       final description = TextEditingController(text: row['description']?.toString() ?? '');
+      final extra = TextEditingController(text: row['department']?.toString() ?? '');
+      final extra2 = TextEditingController(text: row['parent']?.toString() ?? '');
+      final order = TextEditingController(text: row['order']?.toString() ?? '0');
+      final website = TextEditingController(text: row['website']?.toString() ?? '');
+      final stage = TextEditingController(text: row['stage']?.toString() ?? 'kids');
+      final minAge = TextEditingController(text: row['min_age_years']?.toString() ?? '0');
+      final maxAge = TextEditingController(text: row['max_age_years']?.toString() ?? '');
+      final icon = TextEditingController(text: row['icon']?.toString() ?? '');
       final price = TextEditingController(text: row['price']?.toString() ?? '');
       final stock = TextEditingController(text: row['stock']?.toString() ?? '');
       final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
@@ -848,6 +856,20 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
           TextField(controller: name, decoration: const InputDecoration(labelText: 'Name')),
           if (_adminSection != 'products') TextField(controller: slug, decoration: const InputDecoration(labelText: 'Slug')),
           if (_adminSection != 'products') TextField(controller: description, minLines: 2, maxLines: 4, decoration: const InputDecoration(labelText: 'Description')),
+          if (_adminSection == 'departments') TextField(controller: order, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Display order')),
+          if (_adminSection == 'categories') ...[
+            TextField(controller: extra, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Department ID')),
+            TextField(controller: extra2, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Parent category ID (optional)')),
+            TextField(controller: order, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Display order')),
+          ],
+          if (_adminSection == 'brands') TextField(controller: website, decoration: const InputDecoration(labelText: 'Website URL')),
+          if (_adminSection == 'age groups') ...[
+            TextField(controller: stage, decoration: const InputDecoration(labelText: 'Stage: baby, kids or teens')),
+            TextField(controller: minAge, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Minimum age')),
+            TextField(controller: maxAge, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Maximum age')),
+            TextField(controller: icon, decoration: const InputDecoration(labelText: 'Icon name')),
+            TextField(controller: order, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Display order')),
+          ],
           if (_adminSection == 'products') TextField(controller: price, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Price')),
           if (_adminSection == 'products') TextField(controller: stock, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Stock')),
         ])),
@@ -858,11 +880,15 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
         final endpoint = _adminSection == 'age groups' ? 'age-groups' : _adminSection;
         final payload = <String, dynamic>{'name': name.text.trim()};
         if (_adminSection != 'products') { payload['slug'] = slug.text.trim(); payload['description'] = description.text.trim(); }
+        if (_adminSection == 'departments') payload['order'] = int.tryParse(order.text) ?? 0;
+        if (_adminSection == 'categories') { payload['department'] = int.tryParse(extra.text); payload['parent'] = extra2.text.trim().isEmpty ? null : int.tryParse(extra2.text); payload['order'] = int.tryParse(order.text) ?? 0; }
+        if (_adminSection == 'brands') payload['website'] = website.text.trim();
+        if (_adminSection == 'age groups') { payload['stage'] = stage.text.trim(); payload['min_age_years'] = double.tryParse(minAge.text) ?? 0; payload['max_age_years'] = maxAge.text.trim().isEmpty ? null : double.tryParse(maxAge.text); payload['icon'] = icon.text.trim(); payload['order'] = int.tryParse(order.text) ?? 0; }
         if (_adminSection == 'products') { payload['price'] = double.tryParse(price.text); payload['stock'] = int.tryParse(stock.text); }
         await ApiService.instance.adminMutate('PATCH', '/admin-panel/$endpoint/$id/', body: payload);
         await _loadAdminSection(_adminSection);
       }
-      name.dispose(); slug.dispose(); description.dispose(); price.dispose(); stock.dispose();
+      name.dispose(); slug.dispose(); description.dispose(); extra.dispose(); extra2.dispose(); order.dispose(); website.dispose(); stage.dispose(); minAge.dispose(); maxAge.dispose(); icon.dispose(); price.dispose(); stock.dispose();
       return;
     }
     if (action == 'media' && ['products','departments','categories','brands','age groups'].contains(_adminSection)) {
