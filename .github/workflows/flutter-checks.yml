@@ -40,7 +40,6 @@ jobs:
         run: flutter pub get
       - name: Analyze Dart
         run: flutter analyze
-        continue-on-error: true
       - name: Run tests
         run: |
           if find test -name '*_test.dart' -print -quit 2>/dev/null | grep -q .; then
