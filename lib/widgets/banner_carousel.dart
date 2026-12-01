@@ -2,7 +2,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../models/models.dart';
 import '../theme/app_theme.dart';
-import 'common.dart';
 import 'link_resolver.dart';
 import 'product_card.dart';
 
