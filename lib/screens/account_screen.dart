@@ -29,6 +29,7 @@ import 'orders_screen.dart';
 import 'payments_screen.dart';
 import 'product_detail_screen.dart';
 import 'styling_screen.dart';
+import 'try_on_looks_screen.dart';
 
 /// Profile (Stitch screen 05).
 class AccountScreen extends StatefulWidget {
@@ -580,7 +581,8 @@ class _AccountScreenState extends State<AccountScreen> {
                             }),
                             _row(Icons.notifications_none_rounded, 'Notifications', 'Order updates and offers',
                                 () => _go(const NotificationsScreen())),
-                            _row(Icons.favorite_border, 'Lookbook', '${wish.count} saved', () => shellTab.value = 2, last: true),
+                            _row(Icons.favorite_border, 'Wishlist', '${wish.count} saved', () => shellTab.value = 2),
+                            _row(Icons.auto_awesome_outlined, 'Saved try-on looks', 'Your AI fitting-room results', () => _go(const TryOnLooksScreen()), last: true),
                           ]),
                           _group('Support & information', _infoRows()),
                           const SizedBox(height: 28),
