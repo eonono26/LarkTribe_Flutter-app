@@ -21,7 +21,7 @@ class PrivacyScreen extends StatelessWidget {
       '3. Service providers',
       'Payment details are processed by the selected provider, including Stripe for hosted card checkout and M-Pesa '
           'for mobile money. AI try-on photos are sent to FASHN only after you consent. Unmatched support questions '
-          'may be sent to Google Gemini when the AI assistant is enabled. WhatsApp order updates are sent through Meta's WhatsApp Cloud API only if you opt in at checkout. Providers process data under their own privacy terms.',
+          'may be sent to Google Gemini when the AI assistant is enabled. WhatsApp order updates are sent through Meta’s WhatsApp Cloud API only if you opt in at checkout. Providers process data under their own privacy terms.',
     ),
     InfoSection(
       '4. AI virtual try-on',
