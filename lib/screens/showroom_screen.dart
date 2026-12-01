@@ -33,7 +33,7 @@ class _ShowroomScreenState extends State<ShowroomScreen> {
       _error = null;
     });
     try {
-      final products = await ApiService.instance.newArrivals();
+      final products = await ApiService.instance.showroomProducts();
       if (!mounted) return;
       setState(() {
         _products = products;
