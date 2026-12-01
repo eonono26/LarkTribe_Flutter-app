@@ -697,6 +697,11 @@ class ApiService {
     }
   }
 
+  Future<List<ProductListItem>> imageSearch(File image) async {
+    final res = await _multipart('/ai/image-search/', fields: const {}, files: {'image': image});
+    return _mapList(_ok(res), ProductListItem.fromJson);
+  }
+
   Future<List<ProductListItem>> recommendedForYou() => _aiList('/ai/recommended-for-you/');
   Future<List<ProductListItem>> similarProducts(int productId) =>
       _aiList('/ai/products/$productId/similar/');
