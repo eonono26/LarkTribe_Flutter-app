@@ -448,7 +448,9 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
     final generatedSlug = slug.text.trim().isNotEmpty
         ? slug.text.trim()
         : title.text.toLowerCase().trim().replaceAll(RegExp('[^a-z0-9]+'), '-');
-    final normalizedSlug = generatedSlug.replaceAll(RegExp('^-+|-+$'), '');
+    var normalizedSlug = generatedSlug;
+    while (normalizedSlug.startsWith('-')) { normalizedSlug = normalizedSlug.substring(1); }
+    while (normalizedSlug.endsWith('-')) { normalizedSlug = normalizedSlug.substring(0, normalizedSlug.length - 1); }
     String path;
     switch (_adminSection) {
       case 'departments':
