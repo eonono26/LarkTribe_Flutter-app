@@ -194,6 +194,43 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
     } finally { if (mounted) setState(() => _acting = false); }
   }
 
+  Future<void> _editVendorCoupon(Map<String, dynamic> coupon) async {
+    final id = (coupon['id'] as num).toInt();
+    final code = TextEditingController(text: coupon['code']?.toString() ?? '');
+    final percent = TextEditingController(text: coupon['percent_off']?.toString() ?? '');
+    final amount = TextEditingController(text: coupon['amount_off']?.toString() ?? '');
+    final expiry = TextEditingController(text: coupon['valid_until']?.toString().split('T').first ?? '');
+    final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('Edit coupon'),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: code, decoration: const InputDecoration(labelText: 'Coupon code')),
+        TextField(controller: percent, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Percent off')),
+        TextField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Amount off in KSh')),
+        TextField(controller: expiry, decoration: const InputDecoration(labelText: 'Valid until YYYY-MM-DD')),
+      ]),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save'))],
+    ));
+    if (ok == true) {
+      final p = int.tryParse(percent.text);
+      final a = double.tryParse(amount.text);
+      if ((p == null && a == null) || (p != null && a != null)) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enter either a percentage or a fixed amount discount.')));
+      } else {
+        try {
+          await ApiService.instance.vendorSaveCoupon({
+            'code': code.text.trim().toUpperCase(),
+            if (p != null) 'percent_off': p,
+            if (a != null) 'amount_off': a,
+            'valid_until': expiry.text.trim().isEmpty ? null : DateTime.tryParse(expiry.text.trim())?.toIso8601String(),
+          }, id: id);
+          await _loadVendor();
+        } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()))); }
+      }
+    }
+    code.dispose(); percent.dispose(); amount.dispose(); expiry.dispose();
+  }
+
   Future<void> _createProduct() async {
     final categoryId = _selectedCategoryId ?? int.tryParse(_productCategory.text.trim());
     final price = double.tryParse(_productPrice.text.trim());
@@ -1208,12 +1245,14 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
         trailing: PopupMenuButton<String>(onSelected: (action) async {
           final id = (coupon['id'] as num).toInt();
           if (action == 'toggle') await ApiService.instance.vendorSaveCoupon({'active': !(coupon['active'] == true)}, id: id);
+          if (action == 'edit') await _editVendorCoupon(coupon);
           if (action == 'delete') {
             final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(title: const Text('Delete coupon?'), content: const Text('This cannot be undone.'), actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')), TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete'))]));
             if (ok == true) await ApiService.instance.vendorDeleteCoupon(id);
           }
           await _loadVendor(); if (mounted) setState(() {});
         }, itemBuilder: (_) => const [
+          PopupMenuItem(value: 'edit', child: Text('Edit coupon')),
           PopupMenuItem(value: 'toggle', child: Text('Pause / activate')),
           PopupMenuItem(value: 'delete', child: Text('Delete coupon')),
         ]),
