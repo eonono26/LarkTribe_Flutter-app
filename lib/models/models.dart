@@ -450,9 +450,6 @@ class ProductDetail extends ProductListItem {
     super.updatedAt,
     super.backImageUrl,
     super.has3dModel,
-    super.model3dUrl,
-    super.model3dIosUrl,
-    super.model3dPosterUrl,
     super.arGenerationStatus,
     required this.description,
     required this.gallery,
@@ -545,8 +542,8 @@ class ProductDetail extends ProductListItem {
       model3dIosUrl: (json['model_usdz_url'] ?? json['model_3d_ios_url'])?.toString(),
       model3dPosterUrl: json['model_3d_poster_url']?.toString(),
       arGenerationStatus: json['ar_generation_status']?.toString() ?? 'not_started',
-      model3dUrl: json['model_3d_url']?.toString(),
-      model3dIosUrl: json['model_3d_ios_url']?.toString(),
+      model3dUrl: (json['model_glb_url'] ?? json['model_3d_url'])?.toString(),
+      model3dIosUrl: (json['model_usdz_url'] ?? json['model_3d_ios_url'])?.toString(),
       model3dPosterUrl: json['model_3d_poster_url']?.toString(),
     );
   }
