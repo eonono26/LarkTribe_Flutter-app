@@ -837,6 +837,10 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
           TextField(controller: cta, decoration: const InputDecoration(labelText: 'CTA label')),
           TextField(controller: link, decoration: const InputDecoration(labelText: 'Destination URL')),
         ],
+        if (!isCoupon && !isCampaign) ...[
+          TextField(controller: cta, decoration: const InputDecoration(labelText: 'CTA label')),
+          TextField(controller: link, decoration: const InputDecoration(labelText: 'Destination URL')),
+        ],
         SwitchListTile(contentPadding: EdgeInsets.zero, value: active, title: const Text('Active'),
           onChanged: (v) => setLocal(() => active = v)),
       ])),
@@ -859,7 +863,7 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
         payload.addAll({'title': codeOrTitle.text.trim(), 'description': description.text.trim(), 'placement': placement,
           'style': style, 'cta_label': cta.text.trim(), 'link_url': link.text.trim()});
       } else {
-        payload['title'] = codeOrTitle.text.trim();
+        payload.addAll({'title': codeOrTitle.text.trim(), 'cta_label': cta.text.trim(), 'link_url': link.text.trim()});
       }
       try {
         await ApiService.instance.adminMutate('PATCH', '/promotions/$resource/$id/', body: payload);
