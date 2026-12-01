@@ -32,6 +32,7 @@ import 'styling_screen.dart';
 import 'try_on_looks_screen.dart';
 import 'coupons_screen.dart';
 import 'support_screen.dart';
+import 'workspaces_screen.dart';
 
 /// Profile (Stitch screen 05).
 class AccountScreen extends StatefulWidget {
@@ -482,6 +483,7 @@ class _AccountScreenState extends State<AccountScreen> {
 
   List<Widget> _infoRows() => [
         _row(Icons.sell_outlined, 'Brands', 'Browse every brand', () => _go(const BrandsScreen())),
+        _row(Icons.storefront_outlined, 'Sell on LarkTribe / Workspaces', 'Vendor, delivery and platform operations', () => _go(const WorkspacesScreen())),
         _row(Icons.help_outline, 'Help centre', 'Orders, delivery and returns', () => _go(const HelpScreen())),
         _row(Icons.forum_outlined, 'FAQ', '', () => _go(const FaqScreen())),
         _row(Icons.local_shipping_outlined, 'Delivery information', '', () => _go(const DeliveryScreen())),
