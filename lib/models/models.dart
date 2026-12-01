@@ -685,6 +685,7 @@ class ChatMessage {
 
 class SupportTicket {
   final int id;
+  final List<Map<String, dynamic>> replies;
   final String subject;
   final String message;
   final String status;
@@ -696,6 +697,7 @@ class SupportTicket {
     required this.message,
     required this.status,
     required this.createdAt,
+    this.replies = const [],
   });
 
   factory SupportTicket.fromJson(Map<String, dynamic> json) => SupportTicket(
@@ -704,6 +706,7 @@ class SupportTicket {
         message: json['message']?.toString() ?? '',
         status: json['status']?.toString() ?? 'open',
         createdAt: json['created_at']?.toString() ?? '',
+        replies: _asMapList(json['replies']),
       );
 }
 
