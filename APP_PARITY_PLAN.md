@@ -34,32 +34,35 @@ Backend: existing Django API. Do not duplicate business logic or invent catalogu
 - [x] Dedicated Deals page with live campaigns and sale products (coupon validation remains in checkout)
 - [x] Dedicated native Showroom entry with live catalogue and interactive rack (verify all website inspection gestures and add-to-bag parity during device QA)
 - [x] Saved AI try-on lookbook, share-link controls and native shared-look viewer (platform app-link association remains to be verified)
-- [ ] Account coupon wallet and claim/redeem journey exposed as a complete screen
-- [ ] Support centre: create ticket, view ticket history/status and continue a conversation where the API supports it
+- [x] Account coupon wallet with available offers, saved coupons and claim flow (checkout remains the final server-side eligibility check)
+- [x] Support centre: create tickets, view ticket history/status and continue conversations through the existing reply API
 - [ ] Verify every homepage editorial section has a native equivalent or an intentional mobile-native equivalent
-- [ ] Verify delivery estimates, location-aware discovery and delivery tracking parity
-- [ ] Verify Google sign-in and all authentication recovery/validation states
-- [ ] Verify payment methods, M-Pesa/card flows, coupon validation and first-order discount against server totals
+- [x] Native location-aware discovery, delivery estimates and order tracking are wired to existing API endpoints (device permission and live-location QA pending)
+- [x] Google sign-in, email/password and phone OTP integration are present (provider/device configuration QA pending)
+- [x] Saved payment methods, M-Pesa, hosted card checkout, coupon validation and server-total display are wired (end-to-end provider QA pending)
 
 ### Vendor workspace
-- [ ] Vendor application and status
-- [ ] Vendor authentication and role-gated dashboard
-- [ ] Sales insights and order management
-- [ ] Product list, create, edit and media upload
-- [ ] Vendor promotions
-- [ ] Permission, empty, loading, validation and failure states
+- [x] Vendor application and application status, including store-logo upload
+- [x] Vendor authentication and role-gated dashboard using the signed-in account role
+- [x] Sales dashboard, order fulfilment, AI pricing suggestions and demand/reorder actions
+- [x] Product list, create, edit, delete and front/back image upload
+- [x] Vendor coupon management with expiry, activation and deletion
+- [ ] Complete vendor product editor parity for brand/age-group assignment, full variant management and all media controls
+- [ ] Device QA for permission, empty, loading, validation and failure states
 
 ### Delivery workspace
-- [ ] Driver authentication
-- [ ] Assigned delivery dashboard, dispatch details, status updates and location/tracking actions supported by the backend
-- [ ] Role isolation and secure session handling
+- [x] Driver authentication through the normal sign-in endpoint and server role check
+- [x] Driver dashboard with online/offline state, available/assigned jobs, accept/pickup/en-route/deliver actions and periodic foreground location updates
+- [x] Role isolation enforced by the backend endpoints and native role routing
+- [ ] Device QA for location permissions, background/resume behaviour and navigation hand-off
 
 ### Admin workspace
-- [ ] Admin authentication and role-gated dashboard
-- [ ] Insights, orders and dispatch
-- [ ] Products and media, categories, departments, brands and age groups
-- [ ] Promotions, users, vendors, support and branding
-- [ ] Destructive-action confirmation, audit-friendly feedback and permission checks
+- [x] Admin authentication and role-gated dashboard
+- [x] Overview metrics, AI insights, orders, dispatch assignment and driver account creation
+- [x] Product moderation, product editing/media upload, categories, departments, brands and age groups
+- [x] Coupons, campaigns, showcase videos, users, vendors, support replies/resolution and storefront branding
+- [ ] Full admin CRUD parity for every field/media operation and destructive-action confirmations
+- [ ] Device QA for permissions, errors and role-isolation
 
 ## Delivery sequence
 
@@ -73,6 +76,11 @@ Backend: existing Django API. Do not duplicate business logic or invent catalogu
 ## Verification record
 
 - Flutter toolchain expected by repository CI: Flutter 3.47.4, Java 17.
-- Initial static inventory performed against both repositories on 2026-12-01.
-- Runtime/build verification: pending.
+- Static inventory and implementation pass performed against both repositories on 2026-12-01.
+- New customer, vendor, driver and admin screens use the existing Django API; no catalogue/demo fallback data was introduced.
+- Regression tests added for coupon parsing, support conversations, account roles and checkout totals.
+- CI analysis/build verification: pending latest GitHub Actions runs; earlier run exposed compile errors which are being fixed.
+- Real-device visual/interaction verification: pending; required before release readiness.
+- Android App Links / Digital Asset Links for shared looks: pending signing-certificate SHA-256 and domain association verification.
+- APK/AAB release builds are intentionally left to the repository owner.
 - Production deployment / store release: intentionally not performed.
