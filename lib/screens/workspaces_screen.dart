@@ -1,0 +1,394 @@
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:geolocator/geolocator.dart';
+import '../models/models.dart';
+import '../services/api_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/auth_gate.dart';
+import '../widgets/common.dart';
+
+/// Native entry point for vendor, driver and platform-admin workspaces.
+/// Every mutation is sent to the existing role-protected Django endpoint.
+class WorkspacesScreen extends StatefulWidget {
+  const WorkspacesScreen({super.key});
+  @override
+  State<WorkspacesScreen> createState() => _WorkspacesScreenState();
+}
+
+class _WorkspacesScreenState extends State<WorkspacesScreen> {
+  UserProfile? _user;
+  bool _loading = true;
+  String? _error;
+  Map<String, dynamic> _vendor = {};
+  Map<String, dynamic> _vendorStats = {};
+  List<Map<String, dynamic>> _vendorProducts = [];
+  List<Map<String, dynamic>> _vendorOrders = [];
+  Map<String, dynamic> _driver = {};
+  List<Map<String, dynamic>> _myDeliveries = [];
+  List<Map<String, dynamic>> _availableDeliveries = [];
+  Map<String, dynamic> _admin = {};
+  String _adminSection = 'overview';
+  List<Map<String, dynamic>> _adminRows = [];
+  bool _acting = false;
+
+  final _storeName = TextEditingController();
+  final _storeSlug = TextEditingController();
+  final _storeDescription = TextEditingController();
+  final _productName = TextEditingController();
+  final _productPrice = TextEditingController();
+  final _productStock = TextEditingController(text: '1');
+  final _productDescription = TextEditingController();
+  final _productCategory = TextEditingController();
+  File? _productImage;
+
+  @override
+  void initState() { super.initState(); _bootstrap(); }
+
+  @override
+  void dispose() {
+    _storeName.dispose(); _storeSlug.dispose(); _storeDescription.dispose();
+    _productName.dispose(); _productPrice.dispose(); _productStock.dispose();
+    _productDescription.dispose(); _productCategory.dispose();
+    super.dispose();
+  }
+
+  Future<void> _bootstrap() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final api = ApiService.instance;
+      final user = await api.me();
+      if (!mounted) return;
+      if (user == null) {
+        setState(() { _user = null; _loading = false; });
+        return;
+      }
+      _user = user;
+      if (user.role == 'vendor') {
+        await _loadVendor();
+      } else if (user.role == 'driver') {
+        await _loadDriver();
+      } else if (user.role == 'admin' || user.role == 'staff') {
+        await _loadAdmin();
+      }
+      if (mounted) setState(() => _loading = false);
+    } catch (e) {
+      if (mounted) setState(() { _error = e.toString(); _loading = false; });
+    }
+  }
+
+  Future<void> _loadVendor() async {
+    final api = ApiService.instance;
+    final values = await Future.wait([api.vendorProfile(), api.vendorDashboard(), api.vendorProducts(), api.vendorOrderItems()]);
+    _vendor = values[0] as Map<String, dynamic>;
+    _vendorStats = values[1] as Map<String, dynamic>;
+    _vendorProducts = values[2] as List<Map<String, dynamic>>;
+    _vendorOrders = values[3] as List<Map<String, dynamic>>;
+  }
+
+  Future<void> _loadDriver() async {
+    final api = ApiService.instance;
+    final values = await Future.wait([
+      api.driverProfile(),
+      api.driverDeliveries(scope: 'mine'),
+      api.driverDeliveries(scope: 'available'),
+    ]);
+    _driver = values[0];
+    _myDeliveries = values[1];
+    _availableDeliveries = values[2];
+  }
+
+  Future<void> _loadAdmin() async {
+    _admin = await ApiService.instance.adminOverview();
+    await _loadAdminSection('overview');
+  }
+
+  Future<void> _loadAdminSection(String section) async {
+    final paths = <String, String>{
+      'products': '/admin-panel/products/',
+      'orders': '/admin-panel/orders/',
+      'users': '/admin-panel/users/',
+      'vendors': '/vendors/admin/',
+      'dispatch': '/delivery/admin/deliveries/',
+      'support': '/notifications/support-tickets/',
+      'promotions': '/promotions/coupons/',
+      'categories': '/admin-panel/categories/',
+      'brands': '/admin-panel/brands/',
+      'departments': '/admin-panel/departments/',
+      'age groups': '/admin-panel/age-groups/',
+    };
+    setState(() { _adminSection = section; _adminRows = []; });
+    if (section == 'overview') return;
+    try {
+      final rows = await ApiService.instance.adminList(paths[section]!);
+      if (mounted) setState(() => _adminRows = rows);
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
+  Future<void> _applyVendor() async {
+    if (_storeName.text.trim().isEmpty) return;
+    setState(() => _acting = true);
+    try {
+      final slug = _storeSlug.text.trim().isEmpty
+        ? _storeName.text.toLowerCase().trim().replaceAll(RegExp(r'[^a-z0-9]+'), '-').replaceAll(RegExp(r'^-|-$'), '')
+        : _storeSlug.text.trim();
+      await ApiService.instance.vendorApply(storeName: _storeName.text.trim(), slug: slug, description: _storeDescription.text.trim());
+      await _bootstrap();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Vendor application submitted.')));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    } finally { if (mounted) setState(() => _acting = false); }
+  }
+
+  Future<void> _createProduct() async {
+    final categoryId = int.tryParse(_productCategory.text.trim());
+    final price = double.tryParse(_productPrice.text.trim());
+    final stock = int.tryParse(_productStock.text.trim());
+    if (_productName.text.trim().isEmpty || categoryId == null || price == null || stock == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enter a product name, category ID, valid price and stock.')));
+      return;
+    }
+    setState(() => _acting = true);
+    try {
+      final p = await ApiService.instance.vendorSaveProduct({
+        'name': _productName.text.trim(), 'description': _productDescription.text.trim(),
+        'category': categoryId, 'price': price, 'stock': stock,
+      });
+      if (_productImage != null && p['id'] is num) {
+        await ApiService.instance.vendorUploadProductImage((p['id'] as num).toInt(), _productImage!, primary: true);
+      }
+      _productName.clear(); _productPrice.clear(); _productStock.text = '1';
+      _productDescription.clear(); _productCategory.clear(); _productImage = null;
+      await _loadVendor();
+      if (mounted) setState(() {});
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    } finally { if (mounted) setState(() => _acting = false); }
+  }
+
+  Future<void> _pickProductImage() async {
+    final x = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 88, maxWidth: 1800);
+    if (x != null && mounted) setState(() => _productImage = File(x.path));
+  }
+
+  Future<void> _driverLocation() async {
+    try {
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
+      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
+        throw Exception('Location permission is required to share your delivery position.');
+      }
+      final p = await Geolocator.getCurrentPosition();
+      _driver = await ApiService.instance.driverUpdate({'current_lat': p.latitude, 'current_lng': p.longitude});
+      if (mounted) setState(() {});
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
+  Future<void> _driverToggle() async {
+    _driver = await ApiService.instance.driverUpdate({'is_online': !(_driver['is_online'] == true)});
+    await _loadDriver();
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _driverAction(int id, String action) async {
+    setState(() => _acting = true);
+    try { await ApiService.instance.driverAction(id, action); await _loadDriver(); }
+    catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()))); }
+    finally { if (mounted) setState(() => _acting = false); }
+  }
+
+  Future<void> _adminAction(String path, {Object? body}) async {
+    setState(() => _acting = true);
+    try {
+      await ApiService.instance.adminAction(path, body: body);
+      await _loadAdminSection(_adminSection);
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    } finally { if (mounted) setState(() => _acting = false); }
+  }
+
+  Widget _field(TextEditingController c, String label, {int lines = 1, TextInputType? type}) =>
+    Padding(padding: const EdgeInsets.only(bottom: 10), child: TextField(controller: c, maxLines: lines, keyboardType: type,
+      decoration: InputDecoration(labelText: label, filled: true, fillColor: Colors.white, border: const OutlineInputBorder())));
+
+  Widget _metric(String label, String value) => Expanded(child: Container(
+    margin: const EdgeInsets.only(right: 8, bottom: 8), padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(color: Colors.white, border: Border.all(color: AppColors.line)),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(value, style: AppType.headlineMd(AppColors.ink)),
+      const SizedBox(height: 4), Text(label.toUpperCase(), style: AppType.labelBadge(AppColors.subtext)),
+    ]),
+  ));
+
+  Widget _vendorView() {
+    final status = _vendor['status']?.toString() ?? 'pending';
+    return ListView(padding: const EdgeInsets.all(AppSpacing.pageGutter), children: [
+      const Eyebrow('LarkTribe marketplace'),
+      Text(_vendor['store_name']?.toString() ?? 'Your store', style: AppType.display(AppColors.ink).copyWith(fontSize: 34)),
+      Text('APPLICATION STATUS · ${status.toUpperCase()}', style: AppType.labelCaps(AppColors.goldDeep)),
+      const SizedBox(height: 18),
+      Row(children: [
+        _metric('Revenue', 'KSh ${_vendorStats['total_revenue'] ?? 0}'),
+        _metric('Orders', '${_vendorStats['orders'] ?? 0}'),
+      ]),
+      Row(children: [
+        _metric('Units sold', '${_vendorStats['units_sold'] ?? 0}'),
+        _metric('Active products', '${_vendorStats['active_products'] ?? 0}'),
+      ]),
+      const SizedBox(height: 20),
+      Text('ADD A PRODUCT', style: AppType.labelCaps(AppColors.ink)),
+      const SizedBox(height: 10),
+      _field(_productName, 'Product name'),
+      _field(_productCategory, 'Category ID (choose from your catalogue)', type: TextInputType.number),
+      _field(_productPrice, 'Price (KSh)', type: const TextInputType.numberWithOptions(decimal: true)),
+      _field(_productStock, 'Stock quantity', type: TextInputType.number),
+      _field(_productDescription, 'Description', lines: 3),
+      OutlinedButton.icon(onPressed: _pickProductImage, icon: const Icon(Icons.image_outlined), label: Text(_productImage == null ? 'Choose product image' : 'Image selected')),
+      const SizedBox(height: 8),
+      InkButton('Create product', loading: _acting, onPressed: _acting || status != 'approved' ? null : _createProduct),
+      const SizedBox(height: 24),
+      Text('YOUR PRODUCTS', style: AppType.labelCaps(AppColors.ink)),
+      for (final p in _vendorProducts) ListTile(
+        title: Text(p['name']?.toString() ?? 'Product'),
+        subtitle: Text('${p['status'] ?? 'pending'} · KSh ${p['price'] ?? ''} · stock ${p['stock'] ?? 0}'),
+        trailing: IconButton(icon: const Icon(Icons.delete_outline), onPressed: () async {
+          await ApiService.instance.vendorDeleteProduct((p['id'] as num).toInt()); await _loadVendor(); if (mounted) setState(() {});
+        }),
+      ),
+      const SizedBox(height: 20),
+      Text('ORDER FULFILMENT', style: AppType.labelCaps(AppColors.ink)),
+      for (final o in _vendorOrders) Card(color: Colors.white, child: ListTile(
+        title: Text('${o['product_name'] ?? 'Order item'} · ×${o['quantity'] ?? 1}'),
+        subtitle: Text('Order ${o['order_number'] ?? ''} · ${o['shipping_city'] ?? ''} · ${o['fulfillment_status'] ?? ''}'),
+        trailing: PopupMenuButton<String>(onSelected: (v) async {
+          await ApiService.instance.vendorUpdateOrderItem((o['id'] as num).toInt(), v); await _loadVendor(); if (mounted) setState(() {});
+        }, itemBuilder: (_) => const [
+          PopupMenuItem(value: 'processing', child: Text('Processing')),
+          PopupMenuItem(value: 'fulfilled', child: Text('Fulfilled')),
+          PopupMenuItem(value: 'shipped', child: Text('Shipped')),
+        ]),
+      )),
+      const SizedBox(height: 12),
+      OutlinedButton(onPressed: _bootstrap, child: const Text('Refresh workspace')),
+    ]);
+  }
+
+  Widget _driverCard(Map<String, dynamic> d, {required bool available}) {
+    final status = d['status']?.toString() ?? 'unassigned';
+    final next = available ? 'accept' : switch (status) {
+      'assigned' => 'pickup', 'picked_up' => 'en_route', 'en_route' => 'deliver', _ => '',
+    };
+    final label = switch (next) {
+      'accept' => 'Accept delivery', 'pickup' => 'Mark picked up',
+      'en_route' => 'Start delivery', 'deliver' => 'Mark delivered', _ => 'No action',
+    };
+    return Container(margin: const EdgeInsets.only(bottom: 12), padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: Colors.white, border: Border.all(color: AppColors.line)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('ORDER ${d['order_number'] ?? ''}', style: AppType.labelCaps(AppColors.goldDeep)),
+        const SizedBox(height: 5),
+        Text('${d['shipping_name'] ?? ''}', style: AppType.headlineSm(AppColors.ink)),
+        Text('${d['shipping_city'] ?? ''} · ${d['item_count'] ?? 0} items', style: AppType.bodySm(AppColors.subtext)),
+        const SizedBox(height: 10),
+        if (next.isNotEmpty) OutlinedButton(onPressed: _acting ? null : () => _driverAction((d['id'] as num).toInt(), next), child: Text(label)),
+      ]),
+    );
+  }
+
+  Widget _driverView() => ListView(padding: const EdgeInsets.all(AppSpacing.pageGutter), children: [
+    const Eyebrow('Delivery partner'),
+    Text('Your route.', style: AppType.display(AppColors.ink).copyWith(fontSize: 36)),
+    Text(_driver['name']?.toString() ?? _user?.displayName ?? '', style: AppType.headlineMd(AppColors.ink)),
+    const SizedBox(height: 14),
+    SwitchListTile(
+      contentPadding: EdgeInsets.zero, value: _driver['is_online'] == true,
+      title: Text(_driver['is_online'] == true ? 'Online · accepting jobs' : 'Offline'),
+      subtitle: Text(_driver['is_active'] == true ? 'Account active' : 'Account inactive — contact operations'),
+      onChanged: _driver['is_active'] == true ? (_) => _driverToggle() : null,
+    ),
+    OutlinedButton.icon(onPressed: _driverLocation, icon: const Icon(Icons.my_location), label: const Text('Update my live location')),
+    const SizedBox(height: 20),
+    Text('YOUR ACTIVE DELIVERIES', style: AppType.labelCaps(AppColors.ink)),
+    if (_myDeliveries.isEmpty) const Text('No active deliveries assigned.'),
+    for (final d in _myDeliveries) _driverCard(d, available: false),
+    const SizedBox(height: 16),
+    Text('AVAILABLE JOBS', style: AppType.labelCaps(AppColors.ink)),
+    if (_availableDeliveries.isEmpty) const Text('No jobs available right now. Go online to receive jobs.'),
+    for (final d in _availableDeliveries) _driverCard(d, available: true),
+  ]);
+
+  Widget _adminView() {
+    final sections = ['overview','products','orders','dispatch','vendors','users','support','promotions','departments','categories','brands','age groups'];
+    return ListView(padding: const EdgeInsets.all(AppSpacing.pageGutter), children: [
+      const Eyebrow('Platform operations'),
+      Text('Control room.', style: AppType.display(AppColors.ink).copyWith(fontSize: 36)),
+      Wrap(spacing: 8, runSpacing: 8, children: sections.map((s) => ChoiceChip(
+        label: Text(s.toUpperCase()), selected: _adminSection == s, onSelected: (_) => _loadAdminSection(s),
+      )).toList()),
+      const SizedBox(height: 18),
+      if (_adminSection == 'overview') ...[
+        Row(children: [
+          _metric('Orders', '${_admin['orders'] ?? _admin['total_orders'] ?? 0}'),
+          _metric('Revenue', 'KSh ${_admin['revenue'] ?? _admin['total_revenue'] ?? 0}'),
+        ]),
+        Row(children: [
+          _metric('Customers', '${_admin['customers'] ?? _admin['total_customers'] ?? 0}'),
+          _metric('Products', '${_admin['products'] ?? _admin['total_products'] ?? 0}'),
+        ]),
+        const SizedBox(height: 10),
+        const Text('Choose a workspace section above to load live records.'),
+      ] else ...[
+        Text('${_adminRows.length} records', style: AppType.bodySm(AppColors.subtext)),
+        for (final row in _adminRows) Card(color: Colors.white, child: ListTile(
+          title: Text(row['name']?.toString() ?? row['store_name']?.toString() ?? row['order_number']?.toString() ?? row['subject']?.toString() ?? row['code']?.toString() ?? 'Record #${row['id'] ?? ''}'),
+          subtitle: Text((row['status'] ?? row['email'] ?? row['description'] ?? '').toString()),
+          trailing: _adminSection == 'vendors' && row['status'] == 'pending'
+            ? TextButton(onPressed: _acting ? null : () => _adminAction('/vendors/admin/${row['id']}/approve/'), child: const Text('Approve'))
+            : _adminSection == 'products' && row['status'] == 'pending'
+              ? TextButton(onPressed: _acting ? null : () => _adminAction('/admin-panel/products/${row['id']}/approve/'), child: const Text('Approve'))
+              : const Icon(Icons.chevron_right),
+        )),
+      ],
+      const SizedBox(height: 16),
+      OutlinedButton(onPressed: _bootstrap, child: const Text('Refresh dashboard')),
+    ]);
+  }
+
+  Widget _applyView() => ListView(padding: const EdgeInsets.all(AppSpacing.pageGutter), children: [
+    const Eyebrow('Join the marketplace'),
+    Text('Build your store.', style: AppType.display(AppColors.ink).copyWith(fontSize: 36)),
+    Text('Apply to sell on LarkTribe. Your application is reviewed by the platform team before products can go live.',
+      style: AppType.bodyMd(AppColors.subtext)),
+    const SizedBox(height: 20),
+    _field(_storeName, 'Store name'),
+    _field(_storeSlug, 'Store URL slug (optional)'),
+    _field(_storeDescription, 'What do you sell?', lines: 4),
+    InkButton('Submit vendor application', loading: _acting, onPressed: _acting ? null : _applyVendor),
+    const SizedBox(height: 14),
+    Text('Already a vendor? Sign in with your vendor account in Profile, then reopen this workspace.', style: AppType.bodySm(AppColors.subtext)),
+  ]);
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.paper,
+      appBar: const AtelierAppBar(title: 'Workspaces'),
+      body: _loading ? const LarkLoading()
+        : _error != null ? LarkErrorState(message: _error!, onRetry: _bootstrap)
+        : _user == null
+          ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text('Sign in to continue', style: AppType.headlineLg(AppColors.ink)),
+              const SizedBox(height: 10),
+              InkButton('Sign in', onPressed: () async { if (await ensureSignedIn(context) && mounted) _bootstrap(); }),
+            ])))
+          : _user!.role == 'vendor' ? _vendorView()
+          : _user!.role == 'driver' ? _driverView()
+          : (_user!.role == 'admin' || _user!.role == 'staff') ? _adminView()
+          : _applyView(),
+    );
+  }
+}
