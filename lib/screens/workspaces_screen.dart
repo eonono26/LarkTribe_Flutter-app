@@ -804,6 +804,73 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
     price.dispose(); compare.dispose(); stock.dispose(); vendor.dispose(); category.dispose(); brand.dispose(); ages.dispose();
   }
 
+  Future<void> _editAdminPromotion(Map<String, dynamic> row, int id) async {
+    final codeOrTitle = TextEditingController(text: row['code']?.toString() ?? row['title']?.toString() ?? '');
+    final description = TextEditingController(text: row['description']?.toString() ?? '');
+    final percent = TextEditingController(text: row['percent_off']?.toString() ?? '');
+    final amount = TextEditingController(text: row['amount_off']?.toString() ?? '');
+    final validUntil = TextEditingController(text: row['valid_until']?.toString().split('T').first ?? '');
+    final link = TextEditingController(text: row['link_url']?.toString() ?? '');
+    final cta = TextEditingController(text: row['cta_label']?.toString() ?? 'Shop now');
+    String placement = row['placement']?.toString() ?? 'homepage_banner';
+    String style = row['style']?.toString() ?? 'hero';
+    bool active = row['active'] == true;
+    final isCoupon = _adminSection == 'promotions';
+    final isCampaign = _adminSection == 'campaigns';
+    final accepted = await showDialog<bool>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setLocal) => AlertDialog(
+      title: Text(isCoupon ? 'Edit coupon' : isCampaign ? 'Edit campaign' : 'Edit showcase video'),
+      content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: codeOrTitle, decoration: InputDecoration(labelText: isCoupon ? 'Coupon code' : 'Title')),
+        if (isCoupon) ...[
+          TextField(controller: percent, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Percent off')),
+          TextField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Amount off')),
+          TextField(controller: validUntil, decoration: const InputDecoration(labelText: 'Valid until YYYY-MM-DD')),
+        ],
+        if (isCampaign) ...[
+          TextField(controller: description, minLines: 2, maxLines: 4, decoration: const InputDecoration(labelText: 'Description')),
+          DropdownButtonFormField<String>(value: placement, decoration: const InputDecoration(labelText: 'Placement'),
+            items: const [DropdownMenuItem(value: 'homepage_banner', child: Text('Homepage banner')), DropdownMenuItem(value: 'editorial', child: Text('Editorial')), DropdownMenuItem(value: 'department', child: Text('Department'))],
+            onChanged: (v) => setLocal(() => placement = v ?? placement)),
+          DropdownButtonFormField<String>(value: style, decoration: const InputDecoration(labelText: 'Style'),
+            items: const [DropdownMenuItem(value: 'hero', child: Text('Hero')), DropdownMenuItem(value: 'split', child: Text('Split')), DropdownMenuItem(value: 'strip', child: Text('Strip'))],
+            onChanged: (v) => setLocal(() => style = v ?? style)),
+          TextField(controller: cta, decoration: const InputDecoration(labelText: 'CTA label')),
+          TextField(controller: link, decoration: const InputDecoration(labelText: 'Destination URL')),
+        ],
+        SwitchListTile(contentPadding: EdgeInsets.zero, value: active, title: const Text('Active'),
+          onChanged: (v) => setLocal(() => active = v)),
+      ])),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save'))],
+    )));
+    if (accepted == true) {
+      final resource = _adminSection == 'promotions' ? 'coupons' : _adminSection == 'videos' ? 'showcase-videos' : 'campaigns';
+      final payload = <String, dynamic>{'active': active};
+      if (isCoupon) {
+        final p = int.tryParse(percent.text);
+        final a = double.tryParse(amount.text);
+        if ((p == null && a == null) || (p != null && a != null)) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enter either a percentage or a fixed amount discount.')));
+          codeOrTitle.dispose(); description.dispose(); percent.dispose(); amount.dispose(); validUntil.dispose(); link.dispose(); cta.dispose(); return;
+        }
+        payload.addAll({'code': codeOrTitle.text.trim().toUpperCase(), if (p != null) 'percent_off': p, if (a != null) 'amount_off': a,
+          'valid_until': validUntil.text.trim().isEmpty ? null : DateTime.parse(validUntil.text.trim()).toIso8601String()});
+      } else if (isCampaign) {
+        payload.addAll({'title': codeOrTitle.text.trim(), 'description': description.text.trim(), 'placement': placement,
+          'style': style, 'cta_label': cta.text.trim(), 'link_url': link.text.trim()});
+      } else {
+        payload['title'] = codeOrTitle.text.trim();
+      }
+      try {
+        await ApiService.instance.adminMutate('PATCH', '/promotions/$resource/$id/', body: payload);
+        await _loadAdminSection(_adminSection);
+      } catch (e) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      }
+    }
+    codeOrTitle.dispose(); description.dispose(); percent.dispose(); amount.dispose(); validUntil.dispose(); link.dispose(); cta.dispose();
+  }
+
   Future<void> _adminRowAction(Map<String, dynamic> row, String action) async {
     final id = (row['id'] as num?)?.toInt();
     if (id == null) return;
@@ -833,6 +900,7 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
       return;
     }
     if (_adminSection == 'products' && action == 'edit') { await _editAdminProduct(id); return; }
+    if (['promotions','campaigns','videos'].contains(_adminSection) && action == 'edit') { await _editAdminPromotion(row, id); return; }
     if (_adminSection == 'products' && action == 'variants') { await _manageAdminVariants(id); return; }
     if (action == 'media' && ['departments','categories','brands','age groups'].contains(_adminSection)) { await _manageAdminStructureMedia(_adminSection, id); return; }
     if (_adminSection == 'products' && action == 'media') { await _manageAdminImages(id); return; }
@@ -1365,7 +1433,7 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
               ];
               if (_adminSection == 'dispatch') return const [PopupMenuItem(value: 'assign', child: Text('Assign driver')), PopupMenuItem(value: 'map', child: Text('Open destination map'))];
       if (_adminSection == 'drivers') return const [PopupMenuItem(value: 'toggle', child: Text('Activate / deactivate driver'))];
-              if (['promotions','campaigns','videos'].contains(_adminSection)) return const [PopupMenuItem(value: 'toggle', child: Text('Toggle active')), PopupMenuItem(value: 'delete', child: Text('Delete'))];
+              if (['promotions','campaigns','videos'].contains(_adminSection)) return const [PopupMenuItem(value: 'edit', child: Text('Edit')), PopupMenuItem(value: 'toggle', child: Text('Toggle active')), PopupMenuItem(value: 'delete', child: Text('Delete'))];
               if (_adminSection == 'users') return const [PopupMenuItem(value: 'toggle', child: Text('Activate / deactivate'))];
               return const [PopupMenuItem(value: 'edit', child: Text('Edit details')), PopupMenuItem(value: 'media', child: Text('Manage media')), PopupMenuItem(value: 'toggle', child: Text('Activate / deactivate')), PopupMenuItem(value: 'delete', child: Text('Delete'))];
             },
