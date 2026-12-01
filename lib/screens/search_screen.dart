@@ -48,6 +48,7 @@ class _SearchScreenState extends State<SearchScreen> {
     setState(() {
       _loading = true;
       _error = false;
+      _imageSearching = false;
       _asked = query;
     });
     RecentSearches.add(query);
