@@ -55,6 +55,9 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
   final _productComparePrice = TextEditingController();
   final _productStock = TextEditingController(text: '1');
   final _productDescription = TextEditingController();
+  final _productFeatures = TextEditingController();
+  final _productMaterials = TextEditingController();
+  final _productCare = TextEditingController();
   final _productCategory = TextEditingController();
   List<File> _productImages = [];
   List<Category> _vendorCategories = [];
@@ -73,7 +76,7 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
   void dispose() {
     _storeName.dispose(); _storeSlug.dispose(); _storeDescription.dispose();
     _productName.dispose(); _productPrice.dispose(); _productComparePrice.dispose(); _productStock.dispose();
-    _productDescription.dispose(); _productCategory.dispose(); _productSku.dispose();
+    _productDescription.dispose(); _productFeatures.dispose(); _productMaterials.dispose(); _productCare.dispose(); _productCategory.dispose(); _productSku.dispose();
     _couponCode.dispose(); _couponPercent.dispose(); _couponAmount.dispose(); _couponExpiry.dispose();
     _locationTimer?.cancel();
     super.dispose();
@@ -203,6 +206,8 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
     try {
       final p = await ApiService.instance.vendorSaveProduct({
         'name': _productName.text.trim(), 'description': _productDescription.text.trim(),
+        'features': _productFeatures.text.split('\n').map((v) => v.trim()).where((v) => v.isNotEmpty).toList(),
+        'materials': _productMaterials.text.trim(), 'care_instructions': _productCare.text.trim(),
         'category': categoryId, 'price': price, 'stock': stock, 'gender': _productGender,
         'age_groups': _selectedAgeGroupIds.toList(),
         if (_selectedBrandId != null) 'brand': _selectedBrandId,
@@ -216,7 +221,7 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
         }
       }
       _productName.clear(); _productPrice.clear(); _productStock.text = '1';
-      _productDescription.clear(); _productCategory.clear(); _productSku.clear(); _productComparePrice.clear(); _selectedCategoryId = null; _selectedBrandId = null; _selectedAgeGroupIds.clear(); _productImages = [];
+      _productDescription.clear(); _productFeatures.clear(); _productMaterials.clear(); _productCare.clear(); _productCategory.clear(); _productSku.clear(); _productComparePrice.clear(); _selectedCategoryId = null; _selectedBrandId = null; _selectedAgeGroupIds.clear(); _productImages = [];
       await _loadVendor();
       if (mounted) setState(() {});
     } catch (e) {
@@ -228,6 +233,9 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
     final id = (product['id'] as num).toInt();
     final name = TextEditingController(text: product['name']?.toString() ?? '');
     final description = TextEditingController(text: product['description']?.toString() ?? '');
+    final features = TextEditingController(text: (product['features'] as List? ?? const []).join('\n'));
+    final materials = TextEditingController(text: product['materials']?.toString() ?? '');
+    final care = TextEditingController(text: product['care_instructions']?.toString() ?? '');
     final price = TextEditingController(text: product['price']?.toString() ?? '');
     final compare = TextEditingController(text: product['compare_at_price']?.toString() ?? '');
     final stock = TextEditingController(text: product['stock']?.toString() ?? '0');
@@ -249,6 +257,9 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
       content: SizedBox(width: 460, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
         TextField(controller: name, decoration: const InputDecoration(labelText: 'Product name')),
         TextField(controller: description, minLines: 2, maxLines: 4, decoration: const InputDecoration(labelText: 'Description')),
+        TextField(controller: features, minLines: 2, maxLines: 4, decoration: const InputDecoration(labelText: 'Features (one per line)')),
+        TextField(controller: materials, decoration: const InputDecoration(labelText: 'Materials')),
+        TextField(controller: care, minLines: 2, maxLines: 3, decoration: const InputDecoration(labelText: 'Care instructions')),
         DropdownButtonFormField<int>(
           value: categoryId, decoration: const InputDecoration(labelText: 'Category'),
           items: _vendorCategories.map((v) => DropdownMenuItem(value: v.id, child: Text(v.name))).toList(),
@@ -302,6 +313,8 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
       try {
         await ApiService.instance.vendorSaveProduct({
           'name': name.text.trim(), 'description': description.text.trim(),
+          'features': features.text.split('\n').map((v) => v.trim()).where((v) => v.isNotEmpty).toList(),
+          'materials': materials.text.trim(), 'care_instructions': care.text.trim(),
           'category': categoryId, 'brand': brandId, 'gender': gender, 'age_groups': ages.toList(),
           'price': double.tryParse(price.text), 'compare_at_price': compare.text.trim().isEmpty ? null : double.tryParse(compare.text),
           'stock': int.tryParse(stock.text), 'sku': sku.text.trim(),
@@ -314,7 +327,7 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
       }
     }
-    name.dispose(); description.dispose(); price.dispose(); compare.dispose(); stock.dispose(); sku.dispose();
+    name.dispose(); description.dispose(); features.dispose(); materials.dispose(); care.dispose(); price.dispose(); compare.dispose(); stock.dispose(); sku.dispose();
   }
 
   Future<void> _pickProductImages() async {
@@ -1042,6 +1055,9 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
       _field(_productComparePrice, 'Compare-at price (optional)', type: const TextInputType.numberWithOptions(decimal: true)),
       _field(_productStock, 'Stock quantity', type: TextInputType.number),
       _field(_productDescription, 'Description', lines: 3),
+      _field(_productFeatures, 'Features (one per line)', lines: 3),
+      _field(_productMaterials, 'Materials'),
+      _field(_productCare, 'Care instructions', lines: 2),
       OutlinedButton.icon(onPressed: _pickProductImages, icon: const Icon(Icons.image_outlined), label: Text(_productImages.isEmpty ? 'Choose product photos' : '${_productImages.length} photos selected (front, back, more)')),
       const SizedBox(height: 8),
       InkButton('Create product', loading: _acting, onPressed: _acting || status != 'approved' ? null : _createProduct),
