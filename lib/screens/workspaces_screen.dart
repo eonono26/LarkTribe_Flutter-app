@@ -708,6 +708,74 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
     }));
   }
 
+  Future<void> _editAdminProduct(int id) async {
+    final product = await ApiService.instance.adminProductDetail(id);
+    final name = TextEditingController(text: product['name']?.toString() ?? '');
+    final sku = TextEditingController(text: product['sku']?.toString() ?? '');
+    final description = TextEditingController(text: product['description']?.toString() ?? '');
+    final features = TextEditingController(text: (product['features'] as List? ?? const []).join('\n'));
+    final materials = TextEditingController(text: product['materials']?.toString() ?? '');
+    final care = TextEditingController(text: product['care_instructions']?.toString() ?? '');
+    final price = TextEditingController(text: product['price']?.toString() ?? '');
+    final compare = TextEditingController(text: product['compare_at_price']?.toString() ?? '');
+    final stock = TextEditingController(text: product['stock']?.toString() ?? '0');
+    final vendor = TextEditingController(text: product['vendor']?.toString() ?? '');
+    final category = TextEditingController(text: product['category']?.toString() ?? '');
+    final brand = TextEditingController(text: product['brand']?.toString() ?? '');
+    final ages = TextEditingController(text: (product['age_groups'] as List? ?? const []).map((v) => v is Map ? v['id'] : v).join(','));
+    String gender = product['gender']?.toString() ?? 'unisex';
+    String status = product['status']?.toString() ?? 'pending';
+    bool featured = product['is_featured'] == true;
+    final ok = await showDialog<bool>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setLocal) => AlertDialog(
+      title: const Text('Edit catalogue product'),
+      content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: name, decoration: const InputDecoration(labelText: 'Product name')),
+        TextField(controller: sku, decoration: const InputDecoration(labelText: 'Unique SKU')),
+        TextField(controller: description, minLines: 2, maxLines: 4, decoration: const InputDecoration(labelText: 'Description')),
+        TextField(controller: features, minLines: 2, maxLines: 4, decoration: const InputDecoration(labelText: 'Features (one per line)')),
+        TextField(controller: materials, decoration: const InputDecoration(labelText: 'Materials')),
+        TextField(controller: care, decoration: const InputDecoration(labelText: 'Care instructions')),
+        TextField(controller: vendor, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Vendor ID')),
+        TextField(controller: category, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Category ID')),
+        TextField(controller: brand, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Brand ID (optional)')),
+        TextField(controller: ages, decoration: const InputDecoration(labelText: 'Age group IDs (comma separated)')),
+        DropdownButtonFormField<String>(value: gender, decoration: const InputDecoration(labelText: 'Gender'),
+          items: const [DropdownMenuItem(value: 'unisex', child: Text('Unisex')), DropdownMenuItem(value: 'girls', child: Text('Girls')), DropdownMenuItem(value: 'boys', child: Text('Boys'))],
+          onChanged: (v) => setLocal(() => gender = v ?? 'unisex')),
+        TextField(controller: price, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Price (KSh)')),
+        TextField(controller: compare, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Compare-at price')),
+        TextField(controller: stock, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Stock')),
+        DropdownButtonFormField<String>(value: status, decoration: const InputDecoration(labelText: 'Status'),
+          items: const [DropdownMenuItem(value: 'draft', child: Text('Draft')), DropdownMenuItem(value: 'pending', child: Text('Pending review')), DropdownMenuItem(value: 'active', child: Text('Active')), DropdownMenuItem(value: 'rejected', child: Text('Rejected'))],
+          onChanged: (v) => setLocal(() => status = v ?? 'pending')),
+        SwitchListTile(contentPadding: EdgeInsets.zero, value: featured, title: const Text('Featured product'),
+          onChanged: (v) => setLocal(() => featured = v)),
+      ]))),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save product'))],
+    )));
+    if (ok == true) {
+      try {
+        await ApiService.instance.adminMutate('PATCH', '/admin-panel/products/$id/', body: {
+          'name': name.text.trim(), 'sku': sku.text.trim(), 'description': description.text,
+          'features': features.text.split('\n').map((v) => v.trim()).where((v) => v.isNotEmpty).toList(),
+          'materials': materials.text, 'care_instructions': care.text,
+          'vendor': int.tryParse(vendor.text), 'category': int.tryParse(category.text),
+          'brand': brand.text.trim().isEmpty ? null : int.tryParse(brand.text),
+          'age_groups': ages.text.split(',').map((v) => int.tryParse(v.trim())).whereType<int>().toList(),
+          'gender': gender, 'price': double.tryParse(price.text),
+          'compare_at_price': compare.text.trim().isEmpty ? null : double.tryParse(compare.text),
+          'stock': int.tryParse(stock.text), 'status': status, 'is_featured': featured,
+        });
+        await _loadAdminSection('products');
+      } catch (e) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      }
+    }
+    name.dispose(); sku.dispose(); description.dispose(); features.dispose(); materials.dispose(); care.dispose();
+    price.dispose(); compare.dispose(); stock.dispose(); vendor.dispose(); category.dispose(); brand.dispose(); ages.dispose();
+  }
+
   Future<void> _adminRowAction(Map<String, dynamic> row, String action) async {
     final id = (row['id'] as num?)?.toInt();
     if (id == null) return;
@@ -736,10 +804,11 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
       }
       return;
     }
+    if (_adminSection == 'products' && action == 'edit') { await _editAdminProduct(id); return; }
     if (_adminSection == 'products' && action == 'variants') { await _manageAdminVariants(id); return; }
     if (action == 'media' && ['departments','categories','brands','age groups'].contains(_adminSection)) { await _manageAdminStructureMedia(_adminSection, id); return; }
     if (_adminSection == 'products' && action == 'media') { await _manageAdminImages(id); return; }
-    if (action == 'edit' && ['products','departments','categories','brands','age groups'].contains(_adminSection)) {
+    if (action == 'edit' && ['departments','categories','brands','age groups'].contains(_adminSection)) {
       final name = TextEditingController(text: row['name']?.toString() ?? '');
       final slug = TextEditingController(text: row['slug']?.toString() ?? '');
       final description = TextEditingController(text: row['description']?.toString() ?? '');
