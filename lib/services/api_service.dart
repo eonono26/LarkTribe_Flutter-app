@@ -256,6 +256,11 @@ class ApiService {
 
   Future<List<Brand>> brands() => _getList('/catalog/brands/', Brand.fromJson);
 
+  Future<Map<String, dynamic>> brandProducts(int id) async {
+    final res = await _req('GET', '/catalog/brands/$id/products/');
+    return (_ok(res) as Map).cast<String, dynamic>();
+  }
+
   Future<List<AgeGroup>> ageGroups() =>
       _getList('/catalog/age-groups/', AgeGroup.fromJson, query: {'is_active': 'true'});
 
