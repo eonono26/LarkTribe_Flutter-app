@@ -44,6 +44,50 @@ void main() {
     });
   });
 
+
+    test('catalogue product cards receive GLB and USDZ asset URLs', () {
+      final product = ProductListItem.fromJson({
+        'id': 17,
+        'name': 'Linen dress',
+        'slug': 'linen-dress',
+        'price': '4200.00',
+        'discount_percent': 0,
+        'rating_avg': '0.00',
+        'rating_count': 0,
+        'vendor_name': 'Atelier',
+        'stock': 4,
+        'status': 'active',
+        'has_3d': true,
+        'model_glb_url': 'https://cdn.example.com/models/linen-dress.glb',
+        'model_usdz_url': 'https://cdn.example.com/models/linen-dress.usdz',
+      });
+
+      expect(product.has3dModel, isTrue);
+      expect(product.model3dUrl, endsWith('.glb'));
+      expect(product.model3dIosUrl, endsWith('.usdz'));
+    });
+
+    test('catalogue products without a GLB do not advertise an interactive model', () {
+      final product = ProductListItem.fromJson({
+        'id': 18,
+        'name': 'Cotton top',
+        'slug': 'cotton-top',
+        'price': '1800.00',
+        'discount_percent': 0,
+        'rating_avg': '0.00',
+        'rating_count': 0,
+        'vendor_name': 'Atelier',
+        'stock': 2,
+        'status': 'active',
+        'has_3d': false,
+        'model_glb_url': '',
+        'model_usdz_url': '',
+      });
+
+      expect(product.has3dModel, isFalse);
+      expect(product.model3dUrl, isEmpty);
+    });
+
   group('checkout totals', () {
     test('member discount and delivery fee follow server rules', () {
       final totals = CartTotals.compute(4000, member: true);
