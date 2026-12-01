@@ -112,9 +112,12 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
       api.driverDeliveries(scope: 'mine'),
       api.driverDeliveries(scope: 'available'),
     ]);
-    _driver = values[0];
-    _myDeliveries = values[1];
-    _availableDeliveries = values[2];
+    _driver = values[0] as Map<String, dynamic>;
+    _myDeliveries = values[1] as List<Map<String, dynamic>>;
+    _availableDeliveries = values[2] as List<Map<String, dynamic>>;
+    if (_driver['is_online'] == true && _locationTimer == null) {
+      _locationTimer = Timer.periodic(const Duration(seconds: 15), (_) => _driverLocation());
+    }
   }
 
   Future<void> _loadAdmin() async {
