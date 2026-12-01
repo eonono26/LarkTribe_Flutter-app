@@ -836,6 +836,10 @@ class ApiService {
     return (_ok(res) as Map).cast<String, dynamic>();
   }
 
+  Future<void> vendorDeleteProductImage(int productId, int imageId) async {
+    _ok(await _req('DELETE', '/catalog/my-products/$productId/images/$imageId/'));
+  }
+
   Future<Map<String, dynamic>> driverProfile() async {
     final res = await _req('GET', '/delivery/driver/me/');
     return (_ok(res) as Map).cast<String, dynamic>();
