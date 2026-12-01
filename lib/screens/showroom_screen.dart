@@ -127,11 +127,14 @@ class _ShowroomScreenState extends State<ShowroomScreen> {
                             leading: SizedBox(
                               width: 58,
                               height: 72,
-                              child: NetImage(product.imageUrl, fit: BoxFit.cover),
+                              child: product.imageUrl == null || product.imageUrl!.isEmpty
+                                  ? const ImageFallback()
+                                  : Image.network(product.imageUrl!, fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) => const ImageFallback()),
                             ),
                             title: Text(product.name, maxLines: 2, overflow: TextOverflow.ellipsis,
                                 style: AppType.bodyMd(AppColors.ink).copyWith(fontWeight: FontWeight.w600)),
-                            subtitle: Text(formatKES(product.price), style: AppType.price(13)),
+                            subtitle: Text('KSh ${product.price}', style: AppType.bodySm(AppColors.ink)),
                             trailing: const Icon(Icons.arrow_forward_ios, size: 14),
                             onTap: () => Navigator.push(context,
                                 MaterialPageRoute(builder: (_) => ProductDetailScreen(slug: product.slug))),
