@@ -219,6 +219,91 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
     } finally { if (mounted) setState(() => _acting = false); }
   }
 
+  Future<void> _editVendorProduct(Map<String, dynamic> product) async {
+    final id = (product['id'] as num).toInt();
+    final name = TextEditingController(text: product['name']?.toString() ?? '');
+    final description = TextEditingController(text: product['description']?.toString() ?? '');
+    final price = TextEditingController(text: product['price']?.toString() ?? '');
+    final compare = TextEditingController(text: product['compare_at_price']?.toString() ?? '');
+    final stock = TextEditingController(text: product['stock']?.toString() ?? '0');
+    final sku = TextEditingController(text: product['sku']?.toString() ?? '');
+    final rawCategory = product['category'];
+    int? categoryId = rawCategory is num ? rawCategory.toInt() : rawCategory is Map ? (rawCategory['id'] as num?)?.toInt() : null;
+    String gender = product['gender']?.toString() ?? 'unisex';
+    final ages = <int>{};
+    for (final value in (product['age_groups'] as List? ?? const [])) {
+      if (value is num) ages.add(value.toInt());
+      if (value is Map && value['id'] is num) ages.add((value['id'] as num).toInt());
+    }
+    final images = (product['images'] as List? ?? const []).whereType<Map>().map((v) => v.cast<String, dynamic>()).toList();
+    final newImages = <File>[];
+    final ok = await showDialog<bool>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setLocal) => AlertDialog(
+      title: const Text('Edit product'),
+      content: SizedBox(width: 460, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: name, decoration: const InputDecoration(labelText: 'Product name')),
+        TextField(controller: description, minLines: 2, maxLines: 4, decoration: const InputDecoration(labelText: 'Description')),
+        DropdownButtonFormField<int>(
+          value: categoryId, decoration: const InputDecoration(labelText: 'Category'),
+          items: _vendorCategories.map((v) => DropdownMenuItem(value: v.id, child: Text(v.name))).toList(),
+          onChanged: (v) => setLocal(() => categoryId = v),
+        ),
+        DropdownButtonFormField<String>(
+          value: ['girls','boys','unisex'].contains(gender) ? gender : 'unisex',
+          decoration: const InputDecoration(labelText: 'Gender'),
+          items: const [DropdownMenuItem(value: 'unisex', child: Text('Unisex')), DropdownMenuItem(value: 'girls', child: Text('Girls')), DropdownMenuItem(value: 'boys', child: Text('Boys'))],
+          onChanged: (v) => setLocal(() => gender = v ?? 'unisex'),
+        ),
+        Align(alignment: Alignment.centerLeft, child: Text('AGE GROUPS', style: AppType.labelCaps(AppColors.ink))),
+        Wrap(spacing: 6, children: _vendorAgeGroups.map((age) => FilterChip(
+          label: Text(age.name), selected: ages.contains(age.id),
+          onSelected: (v) => setLocal(() { if (v) { ages.add(age.id); } else { ages.remove(age.id); } }),
+        )).toList()),
+        TextField(controller: price, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Price (KSh)')),
+        TextField(controller: compare, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Compare-at price')),
+        TextField(controller: stock, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Stock')),
+        TextField(controller: sku, decoration: const InputDecoration(labelText: 'Unique SKU')),
+        const SizedBox(height: 10),
+        Align(alignment: Alignment.centerLeft, child: Text('CURRENT PHOTOS', style: AppType.labelCaps(AppColors.ink))),
+        Wrap(spacing: 6, children: images.map((img) => InputChip(
+          label: Text(img['view']?.toString() ?? 'photo'),
+          onDeleted: () async {
+            final imageId = (img['id'] as num?)?.toInt();
+            if (imageId != null) {
+              await ApiService.instance.vendorDeleteProductImage(id, imageId);
+              setLocal(() => images.removeWhere((x) => x['id'] == imageId));
+            }
+          },
+        )).toList()),
+        OutlinedButton.icon(onPressed: () async {
+          final picked = await ImagePicker().pickMultiImage(imageQuality: 88, maxWidth: 1800);
+          newImages.addAll(picked.map((x) => File(x.path)));
+          setLocal(() {});
+        }, icon: const Icon(Icons.add_photo_alternate_outlined), label: Text('Add photos ${newImages.isEmpty ? '' : '(${newImages.length})'}')),
+      ]))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save changes')),
+      ],
+    )));
+    if (ok == true) {
+      try {
+        await ApiService.instance.vendorSaveProduct({
+          'name': name.text.trim(), 'description': description.text.trim(),
+          'category': categoryId, 'gender': gender, 'age_groups': ages.toList(),
+          'price': double.tryParse(price.text), 'compare_at_price': compare.text.trim().isEmpty ? null : double.tryParse(compare.text),
+          'stock': int.tryParse(stock.text), 'sku': sku.text.trim(),
+        }, id: id);
+        for (var i = 0; i < newImages.length; i++) {
+          await ApiService.instance.vendorUploadProductImage(id, newImages[i], primary: images.isEmpty && i == 0, view: i == 0 && images.isEmpty ? 'front' : i == 1 ? 'back' : 'other');
+        }
+        await _loadVendor();
+      } catch (e) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      }
+    }
+    name.dispose(); description.dispose(); price.dispose(); compare.dispose(); stock.dispose(); sku.dispose();
+  }
+
   Future<void> _pickProductImages() async {
     final files = await ImagePicker().pickMultiImage(imageQuality: 88, maxWidth: 1800);
     if (mounted) setState(() => _productImages = files.map((x) => File(x.path)).toList());
@@ -678,20 +763,7 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
             final x = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 88, maxWidth: 1800);
             if (x != null) await ApiService.instance.vendorUploadProductImage(id, File(x.path), view: action, primary: action == 'front');
           } else if (action == 'edit') {
-            final name = TextEditingController(text: p['name']?.toString() ?? '');
-            final price = TextEditingController(text: p['price']?.toString() ?? '');
-            final stock = TextEditingController(text: p['stock']?.toString() ?? '0');
-            final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
-              title: const Text('Edit product'),
-              content: Column(mainAxisSize: MainAxisSize.min, children: [
-                TextField(controller: name, decoration: const InputDecoration(labelText: 'Name')),
-                TextField(controller: price, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Price')),
-                TextField(controller: stock, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Stock')),
-              ]),
-              actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')), TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save'))],
-            ));
-            if (ok == true) await ApiService.instance.vendorSaveProduct({'name': name.text.trim(), 'price': double.tryParse(price.text) ?? 0, 'stock': int.tryParse(stock.text) ?? 0}, id: id);
-            name.dispose(); price.dispose(); stock.dispose();
+            await _editVendorProduct(p);
           }
           await _loadVendor(); if (mounted) setState(() {});
         }, itemBuilder: (_) => const [
