@@ -561,7 +561,10 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
                     trailing: PopupMenuButton<String>(
                       onSelected: (action) async {
                         if (action == 'edit') await _editAdminVariant(productId, variant: variant);
-                        if (action == 'delete') await ApiService.instance.adminMutate('DELETE', '/admin-panel/products/$productId/variants/${variant['id']}/');
+                        if (action == 'delete') {
+                          final ok = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(title: const Text('Delete variant?'), actions: [TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')), TextButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Delete'))]));
+                          if (ok == true) await ApiService.instance.adminMutate('DELETE', '/admin-panel/products/$productId/variants/${variant['id']}/');
+                        }
                         setLocal(() {});
                       },
                       itemBuilder: (_) => const [
@@ -1007,7 +1010,10 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
         trailing: PopupMenuButton<String>(onSelected: (action) async {
           final id = (coupon['id'] as num).toInt();
           if (action == 'toggle') await ApiService.instance.vendorSaveCoupon({'active': !(coupon['active'] == true)}, id: id);
-          if (action == 'delete') await ApiService.instance.vendorDeleteCoupon(id);
+          if (action == 'delete') {
+            final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(title: const Text('Delete coupon?'), content: const Text('This cannot be undone.'), actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')), TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete'))]));
+            if (ok == true) await ApiService.instance.vendorDeleteCoupon(id);
+          }
           await _loadVendor(); if (mounted) setState(() {});
         }, itemBuilder: (_) => const [
           PopupMenuItem(value: 'toggle', child: Text('Pause / activate')),
@@ -1042,7 +1048,8 @@ class _WorkspacesScreenState extends State<WorkspacesScreen> {
         trailing: PopupMenuButton<String>(onSelected: (action) async {
           final id = (p['id'] as num).toInt();
           if (action == 'delete') {
-            await ApiService.instance.vendorDeleteProduct(id);
+            final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(title: const Text('Delete product?'), content: const Text('This removes the product from your catalogue. Existing order records remain protected by the server.'), actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')), TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete'))]));
+            if (ok == true) await ApiService.instance.vendorDeleteProduct(id);
           } else if (action == 'front' || action == 'back') {
             final x = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 88, maxWidth: 1800);
             if (x != null) await ApiService.instance.vendorUploadProductImage(id, File(x.path), view: action, primary: action == 'front');
