@@ -287,6 +287,128 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _storyCircles() {
+    final stories = <({String label, List<ProductListItem> products, VoidCallback onTap})>[
+      (label: 'New in', products: _newArrivals, onTap: () => _openList('New in', ordering: '-created_at')),
+      (label: 'Girls', products: _newArrivals.where((p) => p.gender == 'girls').toList(), onTap: () => _openList('Girls', gender: 'girls')),
+      (label: 'Boys', products: _newArrivals.where((p) => p.gender == 'boys').toList(), onTap: () => _openList('Boys', gender: 'boys')),
+      (label: 'Sale', products: _onSale, onTap: () => _openList('The Sale Edit', onSale: true, ordering: '-discount_percentage')),
+      (label: 'In 3D', products: _newArrivals, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ShowroomScreen()))),
+    ];
+    final visible = stories.where((s) => s.products.isNotEmpty || s.label == 'In 3D').toList();
+    if (visible.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 18, bottom: 8),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.pageGutter),
+          child: Row(children: [
+            Text('THE STORIES', style: AppType.labelCaps(AppColors.subtext)),
+            const Spacer(),
+            Text('Explore the edit', style: AppType.bodySm(AppColors.subtext)),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        SizedBox(height: 98, child: ListView.separated(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.pageGutter),
+          scrollDirection: Axis.horizontal,
+          itemCount: visible.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 16),
+          itemBuilder: (context, index) {
+            final story = visible[index];
+            final image = story.products.isEmpty ? null : story.products.first.imageUrl;
+            return GestureDetector(
+              onTap: story.onTap,
+              child: SizedBox(width: 64, child: Column(children: [
+                Container(
+                  width: 62, height: 62, padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: AppColors.goldDeep, width: 1.4)),
+                  child: ClipOval(child: image == null || image.isEmpty
+                    ? Container(color: AppColors.stone100, child: const Icon(Icons.auto_awesome_outlined, color: AppColors.ink))
+                    : NetImage(image, fit: BoxFit.cover)),
+                ),
+                const SizedBox(height: 7),
+                Text(story.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.labelBadge(AppColors.ink)),
+              ])),
+            );
+          },
+        )),
+      ]),
+    );
+  }
+
+  Widget _shopTheLook() {
+    if (_newArrivals.length < 3) return const SizedBox.shrink();
+    final groups = <({String title, List<ProductListItem> products})>[
+      (title: 'The weekend', products: _newArrivals.take(3).toList()),
+      (title: 'Out & about', products: _newArrivals.skip(3).take(3).toList()),
+      (title: 'Dressed up', products: _newArrivals.skip(6).take(3).toList()),
+    ].where((g) => g.products.length == 3).toList();
+    if (groups.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 38),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.pageGutter),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('TRY THE LOOK', style: AppType.labelCaps(AppColors.goldDeep)),
+            const SizedBox(height: 5),
+            Text('Pieces that go together', style: AppType.headlineLgMobile(AppColors.ink)),
+          ]),
+        ),
+        const SizedBox(height: 16),
+        SizedBox(height: 246, child: ListView.separated(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.pageGutter),
+          scrollDirection: Axis.horizontal,
+          itemCount: groups.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 12),
+          itemBuilder: (context, index) {
+            final look = groups[index];
+            return GestureDetector(
+              onTap: () => showModalBottomSheet<void>(
+                context: context, isScrollControlled: true, backgroundColor: AppColors.paper,
+                builder: (ctx) => SafeArea(child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 22, 20, 24),
+                  child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(look.title, style: AppType.display(AppColors.ink).copyWith(fontSize: 28)),
+                    const SizedBox(height: 14),
+                    for (final product in look.products) ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: SizedBox(width: 54, height: 66, child: NetImage(product.imageUrl, fit: BoxFit.cover)),
+                      title: Text(product.name, maxLines: 2, overflow: TextOverflow.ellipsis),
+                      subtitle: Text(formatKES(product.price)),
+                      trailing: const Icon(Icons.arrow_forward_ios, size: 14),
+                      onTap: () { Navigator.pop(ctx); Navigator.push(context, MaterialPageRoute(builder: (_) => ProductDetailScreen(slug: product.slug))); },
+                    ),
+                    const SizedBox(height: 8),
+                    InkButton('Explore this edit', onPressed: () { Navigator.pop(ctx); _openList(look.title, ordering: '-created_at'); }),
+                  ]),
+                )),
+              ),
+              child: Container(
+                width: 220,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: Colors.white, border: Border.all(color: AppColors.line)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Expanded(child: Row(children: [
+                    for (final product in look.products)
+                      Expanded(child: Padding(padding: const EdgeInsets.only(right: 4), child: NetImage(product.imageUrl, fit: BoxFit.cover))),
+                  ])),
+                  const SizedBox(height: 12),
+                  Text(look.title.toUpperCase(), style: AppType.labelCaps(AppColors.ink)),
+                  const SizedBox(height: 4),
+                  Text('Three pieces · one point of view', style: AppType.bodySm(AppColors.subtext)),
+                  const SizedBox(height: 8),
+                  Row(children: [Text('DISCOVER', style: AppType.labelBadge(AppColors.goldDeep)), const Spacer(), const Icon(Icons.arrow_forward, size: 16)]),
+                ]),
+              ),
+            );
+          },
+        )),
+      ]),
+    );
+  }
+
   Widget _circleCard() {
     final signedIn = ApiService.instance.isLoggedIn;
     return Padding(
@@ -417,6 +539,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   ],
                                 ),
                               ),
+                            _storyCircles(),
                             if (_newArrivals.isNotEmpty) ...[
                               const SizedBox(height: 22),
                               _latestFeature(_newArrivals.first),
@@ -524,6 +647,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 products: _recommended.take(10).toList(),
                               ),
                             ],
+                            _shopTheLook(),
                             const SizedBox(height: 40),
                             _circleCard(),
                             const SizedBox(height: 48),
