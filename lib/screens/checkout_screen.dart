@@ -36,7 +36,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   int? _selectedAddress;
   bool _placing = false;
   bool _cardEnabled = false;
-  bool _mpesaEnabled = false;
+  bool _mpesaEnabled = false;\n  bool _codEnabled = true;
   List<String> _cardProviders = [];
   bool _whatsappUpdates = false;
   Position? _deliveryPosition;
@@ -89,7 +89,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       final payments = (config['payments'] as Map?)?.cast<String, dynamic>() ?? {};
       final providers = payments['card_providers'];
       final enabled = providers is List && providers.isNotEmpty;
-      final mpesaEnabled = payments['mpesa'] == true;
+      final mpesaEnabled = payments['mpesa'] == true;\n      final codEnabled = payments['cod'] == true;
       final providerNames = providers is List ? providers.map((value) => value.toString()).toList() : <String>[];
       if (!mounted) return;
       setState(() {
@@ -386,7 +386,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             Column(children: [
               _paymentOption('mpesa', 'M-Pesa', 'Pay with your phone via Safaricom Daraja', Icons.phone_android, enabled: _mpesaEnabled),
               _paymentOption('card', 'Visa / Mastercard', _cardEnabled ? 'Secure checkout via ${_cardProviders.contains("stripe") ? "Stripe" : "Paystack"}' : 'Available when card payments are configured', Icons.credit_card, enabled: _cardEnabled),
-              _paymentOption('cod', 'Cash on delivery', 'Pay the courier on arrival', Icons.payments_outlined),
+              _paymentOption('cod', 'Cash on delivery', 'Pay the courier on arrival', Icons.payments_outlined, enabled: _codEnabled),
             ]),
           ),
           Panel(
@@ -410,13 +410,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               ]),
             ]),
           ),
-          if (_error != null)
+          if (!_mpesaEnabled && !_cardEnabled && !_codEnabled)\n            Padding(\n              padding: const EdgeInsets.only(top: 14),\n              child: Text('Checkout is temporarily unavailable. Please contact support.', style: AppType.bodySm(AppColors.error)),\n            ),\n          if (_error != null)
             Padding(
               padding: const EdgeInsets.only(top: 14),
               child: Text(_error!, style: AppType.bodySm(AppColors.error)),
             ),
           const SizedBox(height: 18),
-          InkButton('Place order', icon: Icons.lock_outline, loading: _placing, onPressed: _place),
+          InkButton('Place order', icon: Icons.lock_outline, loading: _placing, onPressed: (!_mpesaEnabled && !_cardEnabled && !_codEnabled) ? null : _place),
           const SizedBox(height: 10),
           Text('Final totals are confirmed by the store when your order is placed.',
               textAlign: TextAlign.center, style: AppType.bodySm(AppColors.subtext)),
