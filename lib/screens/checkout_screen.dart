@@ -385,7 +385,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             'Payment',
             Column(children: [
               _paymentOption('mpesa', 'M-Pesa', 'Pay with your phone via Safaricom Daraja', Icons.phone_android, enabled: _mpesaEnabled),
-              _paymentOption('card', 'Visa / Mastercard', _cardEnabled ? 'Secure checkout via ${_cardProviders.contains('stripe') ? 'Stripe' : 'Paystack'}' : 'Available when card payments are configured', Icons.credit_card, enabled: _cardEnabled),
+              _paymentOption('card', 'Visa / Mastercard', _cardEnabled ? 'Secure checkout via ${_cardProviders.contains("stripe") ? "Stripe" : "Paystack"}' : 'Available when card payments are configured', Icons.credit_card, enabled: _cardEnabled),
               _paymentOption('cod', 'Cash on delivery', 'Pay the courier on arrival', Icons.payments_outlined),
             ]),
           ),
