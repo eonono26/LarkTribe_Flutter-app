@@ -36,7 +36,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   int? _selectedAddress;
   bool _placing = false;
   bool _cardEnabled = false;
-  bool _mpesaEnabled = false;\n  bool _codEnabled = true;
+  bool _mpesaEnabled = false;
+  bool _codEnabled = true;
   List<String> _cardProviders = [];
   bool _whatsappUpdates = false;
   Position? _deliveryPosition;
@@ -89,7 +90,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       final payments = (config['payments'] as Map?)?.cast<String, dynamic>() ?? {};
       final providers = payments['card_providers'];
       final enabled = providers is List && providers.isNotEmpty;
-      final mpesaEnabled = payments['mpesa'] == true;\n      final codEnabled = payments['cod'] == true;
+      final mpesaEnabled = payments['mpesa'] == true;
+      final codEnabled = payments['cod'] == true;
       final providerNames = providers is List ? providers.map((value) => value.toString()).toList() : <String>[];
       if (!mounted) return;
       setState(() {
@@ -410,7 +412,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               ]),
             ]),
           ),
-          if (!_mpesaEnabled && !_cardEnabled && !_codEnabled)\n            Padding(\n              padding: const EdgeInsets.only(top: 14),\n              child: Text('Checkout is temporarily unavailable. Please contact support.', style: AppType.bodySm(AppColors.error)),\n            ),\n          if (_error != null)
+          if (!_mpesaEnabled && !_cardEnabled && !_codEnabled)
+            Padding(
+              padding: const EdgeInsets.only(top: 14),
+              child: Text('Checkout is temporarily unavailable. Please contact support.', style: AppType.bodySm(AppColors.error)),
+            ),
+          if (_error != null)
             Padding(
               padding: const EdgeInsets.only(top: 14),
               child: Text(_error!, style: AppType.bodySm(AppColors.error)),
