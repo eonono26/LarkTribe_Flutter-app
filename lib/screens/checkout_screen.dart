@@ -97,18 +97,21 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       setState(() {
         _cardEnabled = enabled;
         _mpesaEnabled = mpesaEnabled;
+        _codEnabled = codEnabled;
         _cardProviders = providerNames;
-        if (_payment == 'mpesa' && !mpesaEnabled) {
-          _payment = enabled ? 'card' : 'cod';
-        } else if (_payment == 'card' && !enabled) {
-          _payment = mpesaEnabled ? 'mpesa' : 'cod';
-        }
+        final available = [
+          if (mpesaEnabled) 'mpesa',
+          if (enabled) 'card',
+          if (codEnabled) 'cod',
+        ];
+        if (!available.contains(_payment)) _payment = available.isNotEmpty ? available.first : '';
       });
     } catch (_) {
       if (mounted) setState(() {
         _cardEnabled = false;
         _mpesaEnabled = false;
-        _payment = 'cod';
+        _codEnabled = false;
+        _payment = '';
       });
     }
   }
