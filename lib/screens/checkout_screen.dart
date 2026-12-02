@@ -36,6 +36,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   int? _selectedAddress;
   bool _placing = false;
   bool _cardEnabled = false;
+  bool _mpesaEnabled = false;
+  List<String> _cardProviders = [];
   bool _whatsappUpdates = false;
   Position? _deliveryPosition;
   double? _deliveryFee;
@@ -87,13 +89,25 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       final payments = (config['payments'] as Map?)?.cast<String, dynamic>() ?? {};
       final providers = payments['card_providers'];
       final enabled = providers is List && providers.isNotEmpty;
+      final mpesaEnabled = payments['mpesa'] == true;
+      final providerNames = providers is List ? providers.map((value) => value.toString()).toList() : <String>[];
       if (!mounted) return;
       setState(() {
         _cardEnabled = enabled;
-        if (!enabled && _payment == 'card') _payment = 'mpesa';
+        _mpesaEnabled = mpesaEnabled;
+        _cardProviders = providerNames;
+        if (_payment == 'mpesa' && !mpesaEnabled) {
+          _payment = enabled ? 'card' : 'cod';
+        } else if (_payment == 'card' && !enabled) {
+          _payment = mpesaEnabled ? 'mpesa' : 'cod';
+        }
       });
     } catch (_) {
-      if (mounted) setState(() => _cardEnabled = false);
+      if (mounted) setState(() {
+        _cardEnabled = false;
+        _mpesaEnabled = false;
+        _payment = 'cod';
+      });
     }
   }
 
@@ -370,8 +384,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             '3',
             'Payment',
             Column(children: [
-              _paymentOption('mpesa', 'M-Pesa', 'Pay with your phone via Daraja', Icons.phone_android),
-              _paymentOption('card', 'Card', _cardEnabled ? 'Secure Visa or Mastercard checkout' : 'Available when card payments are configured', Icons.credit_card, enabled: _cardEnabled),
+              _paymentOption('mpesa', 'M-Pesa', 'Pay with your phone via Safaricom Daraja', Icons.phone_android, enabled: _mpesaEnabled),
+              _paymentOption('card', 'Visa / Mastercard', _cardEnabled ? 'Secure checkout via ${_cardProviders.contains('stripe') ? 'Stripe' : 'Paystack'}' : 'Available when card payments are configured', Icons.credit_card, enabled: _cardEnabled),
               _paymentOption('cod', 'Cash on delivery', 'Pay the courier on arrival', Icons.payments_outlined),
             ]),
           ),
