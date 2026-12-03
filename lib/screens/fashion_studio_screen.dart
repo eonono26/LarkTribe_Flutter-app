@@ -63,16 +63,20 @@ class _FashionStudioScreenState extends State<FashionStudioScreen> {
 
   Future<void> _load() async {
     try {
-      final values = await Future.wait([
-        ApiService.instance.fashionArScenes(),
-        if (ApiService.instance.isLoggedIn) ApiService.instance.fashionWardrobe() else Future.value(<Map<String, dynamic>>[]),
-        if (ApiService.instance.isLoggedIn) ApiService.instance.fashionOutfits() else Future.value(<Map<String, dynamic>>[]),
-      ]);
+      final config = await ApiService.instance.fashionStudioConfig();
+      final scenes = await ApiService.instance.fashionArScenes();
+      final wardrobe = ApiService.instance.isLoggedIn
+          ? await ApiService.instance.fashionWardrobe()
+          : <Map<String, dynamic>>[];
+      final outfits = ApiService.instance.isLoggedIn
+          ? await ApiService.instance.fashionOutfits()
+          : <Map<String, dynamic>>[];
       if (!mounted) return;
       setState(() {
-        _scenes = values[0] as List<Map<String, dynamic>>;
-        _wardrobe = values[1] as List<Map<String, dynamic>>;
-        _outfits = values[2] as List<Map<String, dynamic>>;
+        _multiTryOnEnabled = config['multi_garment_ai_tryon'] == true;
+        _scenes = scenes;
+        _wardrobe = wardrobe;
+        _outfits = outfits;
       });
     } catch (e) {
       if (mounted) setState(() => _message = e.toString());
