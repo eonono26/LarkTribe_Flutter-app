@@ -738,6 +738,93 @@ class ApiService {
   }
 
   // ------------------------------------------------------------------
+  // Fashion Studio — isolated customer wardrobe, outfits, stylist and AR.
+  // Existing catalogue, product 3D viewer and try-on endpoints are unchanged.
+
+  Future<Map<String, dynamic>> fashionStudioConfig() async {
+    final res = await _req('GET', '/fashion-studio/config/');
+    return (_ok(res) as Map).cast<String, dynamic>();
+  }
+
+  Future<Map<String, dynamic>> fashionOutfitTryOnCreate(
+      File photo, List<int> productIds, {required bool consent}) async {
+    final res = await _multipart('/fashion-studio/outfit-tryon/', fields: {
+      'product_ids': jsonEncode(productIds),
+      'consent': consent ? 'true' : 'false',
+    }, files: {'photo': photo});
+    return (_ok(res, "Couldn't start the complete-outfit preview.") as Map).cast<String, dynamic>();
+  }
+
+  Future<Map<String, dynamic>> fashionOutfitTryOnGet(int id) async {
+    final res = await _req('GET', '/fashion-studio/outfit-tryon/$id/');
+    return (_ok(res) as Map).cast<String, dynamic>();
+  }
+
+  Future<List<Map<String, dynamic>>> fashionWardrobe() async {
+    final res = await _req('GET', '/fashion-studio/wardrobe/');
+    return _list(_ok(res)).whereType<Map>().map((v) => v.cast<String, dynamic>()).toList();
+  }
+
+  Future<void> fashionWardrobeAdd(int productId, {String color = '', String note = ''}) async {
+    _ok(await _req('POST', '/fashion-studio/wardrobe/',
+        body: {'product_id': productId, 'color': color, 'note': note}));
+  }
+
+  Future<void> fashionWardrobeDelete(int id) async {
+    _ok(await _req('DELETE', '/fashion-studio/wardrobe/$id/'));
+  }
+
+  Future<List<Map<String, dynamic>>> fashionOutfits() async {
+    final res = await _req('GET', '/fashion-studio/outfits/');
+    return _list(_ok(res)).whereType<Map>().map((v) => v.cast<String, dynamic>()).toList();
+  }
+
+  Future<Map<String, dynamic>> fashionOutfitSave({
+    required String name,
+    required List<int> productIds,
+    String description = '',
+    bool isPublic = false,
+  }) async {
+    final res = await _req('POST', '/fashion-studio/outfits/', body: {
+      'name': name,
+      'description': description,
+      'product_ids': productIds,
+      'is_public': isPublic,
+    });
+    return (_ok(res, "Couldn't save this outfit.") as Map).cast<String, dynamic>();
+  }
+
+  Future<void> fashionOutfitDelete(int id) async {
+    _ok(await _req('DELETE', '/fashion-studio/outfits/$id/'));
+  }
+
+  Future<Map<String, dynamic>> fashionStylist({
+    String occasion = 'Everyday',
+    String category = '',
+    String gender = '',
+    double? maxPrice,
+  }) async {
+    final res = await _req('POST', '/fashion-studio/stylist/', body: {
+      'occasion': occasion,
+      'category': category,
+      if (gender.isNotEmpty) 'gender': gender,
+      if (maxPrice != null) 'max_price': maxPrice,
+    });
+    return (_ok(res) as Map).cast<String, dynamic>();
+  }
+
+  Future<Map<String, dynamic>> fashionResolveQr(String code) async {
+    final res = await _req('GET', '/fashion-studio/qr/resolve/', query: {'code': code});
+    return (_ok(res) as Map).cast<String, dynamic>();
+  }
+
+  Future<List<Map<String, dynamic>>> fashionArScenes({String? marker}) async {
+    final res = await _req('GET', '/fashion-studio/ar/scenes/',
+        query: marker == null ? null : {'marker': marker});
+    return _list(_ok(res)).whereType<Map>().map((v) => v.cast<String, dynamic>()).toList();
+  }
+
+  // ------------------------------------------------------------------
   // Notifications & support
   // ------------------------------------------------------------------
 

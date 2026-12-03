@@ -22,6 +22,8 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Use the camera to scan LarkTribe product QR codes and launch fashion experiences.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Select your selfie and full-body photo for virtual try-on after you consent.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
