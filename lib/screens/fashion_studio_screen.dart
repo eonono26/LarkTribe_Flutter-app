@@ -506,7 +506,15 @@ class _FashionStudioScreenState extends State<FashionStudioScreen> {
               leading: const Icon(Icons.view_in_ar_outlined),
               title: Text(scene['title']?.toString() ?? 'AR scene'),
               subtitle: Text(scene['description']?.toString() ?? ''),
-              trailing: const Icon(Icons.open_in_new, size: 18),
+              trailing: IconButton(
+                icon: const Icon(Icons.qr_code_2_outlined, size: 20),
+                onPressed: () async {
+                  final marker = scene['marker_code']?.toString() ?? '';
+                  if (marker.isEmpty) return;
+                  await Clipboard.setData(ClipboardData(text: 'LARKTRIBE-AR:$marker'));
+                  if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('AR QR payload copied.')));
+                },
+              ),
               onTap: () async {
                 final productSlug = scene['product_slug']?.toString() ?? '';
                 if (productSlug.isNotEmpty) {
