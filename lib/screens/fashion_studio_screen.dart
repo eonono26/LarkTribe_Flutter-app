@@ -1,4 +1,6 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../models/models.dart';
@@ -20,7 +22,7 @@ class _FashionStudioScreenState extends State<FashionStudioScreen> {
   final _occasion = TextEditingController(text: 'Everyday');
   final _category = TextEditingController();
   final _maxPrice = TextEditingController();
-  final _scanner = MobileScannerController();
+  final _scanner = MobileScannerController();\n  final _picker = ImagePicker();\n  File? _tryOnPhoto;\n  bool _photoConsent = false;\n  bool _multiTryOnEnabled = false;\n  List<String> _tryOnResults = [];
   List<ProductListItem> _results = [];
   List<ProductListItem> _selected = [];
   List<Map<String, dynamic>> _wardrobe = [];
@@ -113,6 +115,45 @@ class _FashionStudioScreenState extends State<FashionStudioScreen> {
       if (mounted) setState(() {
         _selected = [];
         _message = 'Outfit saved to your collection.';
+      });
+    } catch (e) {
+      if (mounted) setState(() => _message = e.toString());
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+
+  Future<void> _pickTryOnPhoto() async {
+    final image = await _picker.pickImage(source: ImageSource.gallery, imageQuality: 90);
+    if (image != null && mounted) setState(() => _tryOnPhoto = File(image.path));
+  }
+
+  Future<void> _runOutfitTryOn() async {
+    if (!_multiTryOnEnabled) {
+      setState(() => _message = 'Multi-item try-on is not enabled by the store yet.');
+      return;
+    }
+    if (_selected.length < 2 || _tryOnPhoto == null || !_photoConsent) {
+      setState(() => _message = 'Select at least two garments, upload a full-body photo and give consent.');
+      return;
+    }
+    setState(() { _loading = true; _tryOnResults = []; });
+    try {
+      var job = await ApiService.instance.fashionOutfitTryOnCreate(
+        _tryOnPhoto!, _selected.map((p) => p.id).toList(), consent: true,
+      );
+      for (var i = 0; i < 75 && (job['status'] == 'pending' || job['status'] == 'processing'); i++) {
+        await Future.delayed(const Duration(seconds: 4));
+        job = await ApiService.instance.fashionOutfitTryOnGet(job['id'] as int);
+      }
+      final urls = (job['result_urls'] as List? ?? []).map((v) => v.toString()).toList();
+      if (job['status'] != 'done' || urls.isEmpty) {
+        throw ApiException(job['error']?.toString() ?? 'The outfit preview did not complete.');
+      }
+      if (mounted) setState(() {
+        _tryOnResults = urls;
+        _message = 'Outfit preview ready. Provider credits used: ${job['credits_used'] ?? 0}.';
       });
     } catch (e) {
       if (mounted) setState(() => _message = e.toString());
@@ -235,7 +276,7 @@ class _FashionStudioScreenState extends State<FashionStudioScreen> {
   Widget build(BuildContext context) {
     final signedIn = ApiService.instance.isLoggedIn;
     return Scaffold(
-      backgroundColor: AppColors.canvas,
+      backgroundColor: AppColors.paper,
       appBar: AppBar(title: const Text('Fashion Studio')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
