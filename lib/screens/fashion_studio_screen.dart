@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:model_viewer_plus/model_viewer_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../models/models.dart';
 import '../services/api_service.dart';
@@ -30,7 +31,7 @@ class _FashionStudioScreenState extends State<FashionStudioScreen> {
   List<Map<String, dynamic>> _outfits = [];
   List<Map<String, dynamic>> _scenes = [];
   List<ProductListItem> _suggestions = [];
-  ProductListItem? _qrProduct;
+  ProductListItem? _qrProduct;\n  Map<String, dynamic>? _qrScene;
   bool _loading = false;
   bool _scanning = false;
   bool _resolving = false;
@@ -211,13 +212,22 @@ class _FashionStudioScreenState extends State<FashionStudioScreen> {
     await _scanner.stop();
     try {
       final data = await ApiService.instance.fashionResolveQr(code.trim());
-      final product = ProductListItem.fromJson((data['product'] as Map).cast<String, dynamic>());
-      if (mounted) setState(() {
-        _qrProduct = product;
-        _message = data['ar_available'] == true
-            ? 'Product found. Its existing 3D model is available.'
-            : 'Product found. No 3D model has been published for this product yet.';
-      });
+      if (data['type'] == 'ar_scene' && data['scene'] is Map) {
+        if (mounted) setState(() {
+          _qrScene = (data['scene'] as Map).cast<String, dynamic>();
+          _qrProduct = null;
+          _message = 'AR campaign scene found.';
+        });
+      } else {
+        final product = ProductListItem.fromJson((data['product'] as Map).cast<String, dynamic>());
+        if (mounted) setState(() {
+          _qrProduct = product;
+          _qrScene = null;
+          _message = data['ar_available'] == true
+              ? 'Product found. Its existing 3D model is available.'
+              : 'Product found. No 3D model has been published for this product yet.';
+        });
+      }
     } catch (e) {
       if (mounted) setState(() {
         _qrProduct = null;
@@ -393,6 +403,28 @@ class _FashionStudioScreenState extends State<FashionStudioScreen> {
                 ),
               ),
             ),
+          if (_qrScene != null) ...[
+            const SizedBox(height: 10),
+            Text(_qrScene!['title']?.toString() ?? 'AR fashion scene', style: AppType.headlineMd(AppColors.ink)),
+            if ((_qrScene!['model_url']?.toString() ?? '').isNotEmpty)
+              SizedBox(
+                height: 300,
+                child: ModelViewer(
+                  src: _qrScene!['model_url'].toString(),
+                  alt: _qrScene!['title']?.toString() ?? 'AR fashion scene',
+                  ar: true,
+                  arModes: const ['scene-viewer', 'quick-look', 'webxr'],
+                  cameraControls: true,
+                  autoRotate: true,
+                  backgroundColor: Colors.white,
+                ),
+              ),
+            if ((_qrScene!['video_url']?.toString() ?? '').isNotEmpty)
+              TextButton(
+                onPressed: () => launchUrl(Uri.parse(_qrScene!['video_url'].toString()), mode: LaunchMode.externalApplication),
+                child: const Text('WATCH FASHION MOMENT'),
+              ),
+          ],
           if (_qrProduct != null) ListTile(
             contentPadding: EdgeInsets.zero,
             leading: _qrProduct!.imageUrl == null ? const Icon(Icons.checkroom) : Image.network(ApiService.instance.absoluteMediaUrl(_qrProduct!.imageUrl), width: 54, fit: BoxFit.cover),
