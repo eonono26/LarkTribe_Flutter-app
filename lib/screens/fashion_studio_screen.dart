@@ -111,6 +111,7 @@ class _FashionStudioScreenState extends State<FashionStudioScreen> {
       await ApiService.instance.fashionOutfitSave(
         name: _outfitName.text.trim().isEmpty ? 'My outfit' : _outfitName.text.trim(),
         productIds: _selected.map((p) => p.id).toList(),
+        isPublic: true,
       );
       await _load();
       if (mounted) setState(() {
@@ -350,10 +351,14 @@ class _FashionStudioScreenState extends State<FashionStudioScreen> {
               contentPadding: EdgeInsets.zero,
               title: Text(outfit['name']?.toString() ?? 'Saved outfit'),
               subtitle: Text('${(outfit['product_ids'] as List? ?? []).length} pieces'),
-              trailing: IconButton(icon: const Icon(Icons.delete_outline), onPressed: () async {
-                await ApiService.instance.fashionOutfitDelete(outfit['id'] as int);
-                await _load();
-              }),
+              trailing: Wrap(mainAxisSize: MainAxisSize.min, children: [
+                if ((outfit['share_token']?.toString() ?? '').isNotEmpty)
+                  IconButton(icon: const Icon(Icons.share_outlined), onPressed: () => _shareOutfit(outfit)),
+                IconButton(icon: const Icon(Icons.delete_outline), onPressed: () async {
+                  await ApiService.instance.fashionOutfitDelete(outfit['id'] as int);
+                  await _load();
+                }),
+              ]),
             )),
           const SizedBox(height: 30),
           _sectionTitle('05 · Scan and discover', 'QR product finder'),
