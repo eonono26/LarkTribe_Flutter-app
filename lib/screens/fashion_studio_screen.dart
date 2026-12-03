@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -96,7 +97,7 @@ class _FashionStudioScreenState extends State<FashionStudioScreen> {
     });
   }
 
-  Future<void> _saveOutfit() async {
+  Future<void> _shareOutfit(Map<String, dynamic> outfit) async {\n    final token = outfit['share_token']?.toString() ?? '';\n    if (token.isEmpty) return;\n    await Clipboard.setData(ClipboardData(text: 'https://larktribe.com/fashion-studio/outfits/shared/$token'));\n    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Share link copied.')));\n  }\n\n  Future<void> _saveOutfit() async {
     if (!ApiService.instance.isLoggedIn) {
       setState(() => _message = 'Sign in to save your outfits.');
       return;
