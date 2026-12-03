@@ -29,6 +29,7 @@ import 'orders_screen.dart';
 import 'payments_screen.dart';
 import 'product_detail_screen.dart';
 import 'styling_screen.dart';
+import 'fashion_studio_screen.dart';
 import 'try_on_looks_screen.dart';
 import 'coupons_screen.dart';
 import 'support_screen.dart';
@@ -482,6 +483,7 @@ class _AccountScreenState extends State<AccountScreen> {
   }
 
   List<Widget> _infoRows() => [
+        _row(Icons.auto_awesome_outlined, 'Fashion Studio', 'Outfit builder, digital wardrobe and QR discovery', () => _go(const FashionStudioScreen())),
         _row(Icons.sell_outlined, 'Brands', 'Browse every brand', () => _go(const BrandsScreen())),
         _row(Icons.storefront_outlined, 'Sell on LarkTribe / Workspaces', 'Vendor, delivery and platform operations', () => _go(const WorkspacesScreen())),
         _row(Icons.help_outline, 'Help centre', 'Orders, delivery and returns', () => _go(const HelpScreen())),
