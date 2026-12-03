@@ -24,14 +24,20 @@ class _FashionStudioScreenState extends State<FashionStudioScreen> {
   final _occasion = TextEditingController(text: 'Everyday');
   final _category = TextEditingController();
   final _maxPrice = TextEditingController();
-  final _scanner = MobileScannerController();\n  final _picker = ImagePicker();\n  File? _tryOnPhoto;\n  bool _photoConsent = false;\n  bool _multiTryOnEnabled = false;\n  List<String> _tryOnResults = [];
+  final _scanner = MobileScannerController();
+  final _picker = ImagePicker();
+  File? _tryOnPhoto;
+  bool _photoConsent = false;
+  bool _multiTryOnEnabled = false;
+  List<String> _tryOnResults = [];
   List<ProductListItem> _results = [];
   List<ProductListItem> _selected = [];
   List<Map<String, dynamic>> _wardrobe = [];
   List<Map<String, dynamic>> _outfits = [];
   List<Map<String, dynamic>> _scenes = [];
   List<ProductListItem> _suggestions = [];
-  ProductListItem? _qrProduct;\n  Map<String, dynamic>? _qrScene;
+  ProductListItem? _qrProduct;
+  Map<String, dynamic>? _qrScene;
   bool _loading = false;
   bool _scanning = false;
   bool _resolving = false;
@@ -98,7 +104,14 @@ class _FashionStudioScreenState extends State<FashionStudioScreen> {
     });
   }
 
-  Future<void> _shareOutfit(Map<String, dynamic> outfit) async {\n    final token = outfit['share_token']?.toString() ?? '';\n    if (token.isEmpty) return;\n    await Clipboard.setData(ClipboardData(text: 'https://larktribe.com/fashion-studio/outfits/shared/$token'));\n    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Share link copied.')));\n  }\n\n  Future<void> _saveOutfit() async {
+  Future<void> _shareOutfit(Map<String, dynamic> outfit) async {
+    final token = outfit['share_token']?.toString() ?? '';
+    if (token.isEmpty) return;
+    await Clipboard.setData(ClipboardData(text: 'https://larktribe.com/fashion-studio/outfits/shared/$token'));
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Share link copied.')));
+  }
+
+  Future<void> _saveOutfit() async {
     if (!ApiService.instance.isLoggedIn) {
       setState(() => _message = 'Sign in to save your outfits.');
       return;
