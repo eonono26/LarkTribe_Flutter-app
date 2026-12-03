@@ -488,6 +488,13 @@ class _FashionStudioScreenState extends State<FashionStudioScreen> {
                 onPressed: () => launchUrl(Uri.parse(_qrScene!['video_url'].toString()), mode: LaunchMode.externalApplication),
                 child: const Text('WATCH FASHION MOMENT'),
               ),
+            if ((_qrScene!['product_slug']?.toString() ?? '').isNotEmpty)
+              TextButton(
+                onPressed: () => Navigator.push(context, MaterialPageRoute(
+                  builder: (_) => ProductDetailScreen(slug: _qrScene!['product_slug'].toString()),
+                )),
+                child: Text(_qrScene!['cta_label']?.toString() ?? 'SHOP THIS LOOK'),
+              ),
           ],
           if (_qrProduct != null) ListTile(
             contentPadding: EdgeInsets.zero,
