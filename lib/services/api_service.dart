@@ -741,6 +741,25 @@ class ApiService {
   // Fashion Studio — isolated customer wardrobe, outfits, stylist and AR.
   // Existing catalogue, product 3D viewer and try-on endpoints are unchanged.
 
+  Future<Map<String, dynamic>> fashionStudioConfig() async {
+    final res = await _req('GET', '/fashion-studio/config/');
+    return (_ok(res) as Map).cast<String, dynamic>();
+  }
+
+  Future<Map<String, dynamic>> fashionOutfitTryOnCreate(
+      File photo, List<int> productIds, {required bool consent}) async {
+    final res = await _multipart('/fashion-studio/outfit-tryon/', fields: {
+      'product_ids': jsonEncode(productIds),
+      'consent': consent ? 'true' : 'false',
+    }, files: {'photo': photo});
+    return (_ok(res, "Couldn't start the complete-outfit preview.") as Map).cast<String, dynamic>();
+  }
+
+  Future<Map<String, dynamic>> fashionOutfitTryOnGet(int id) async {
+    final res = await _req('GET', '/fashion-studio/outfit-tryon/$id/');
+    return (_ok(res) as Map).cast<String, dynamic>();
+  }
+
   Future<List<Map<String, dynamic>>> fashionWardrobe() async {
     final res = await _req('GET', '/fashion-studio/wardrobe/');
     return _list(_ok(res)).whereType<Map>().map((v) => v.cast<String, dynamic>()).toList();
