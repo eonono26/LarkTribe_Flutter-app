@@ -333,6 +333,53 @@ class _FashionStudioScreenState extends State<FashionStudioScreen> {
             const SizedBox(height: 8),
             ElevatedButton(onPressed: _loading ? null : _saveOutfit, child: const Text('SAVE OUTFIT')),
           ],
+          if (_selected.length >= 2) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: AppColors.white, border: Border.all(color: AppColors.line)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('AI COMPLETE-OUTFIT TRY-ON', style: AppType.labelBadge(AppColors.subtext)),
+                const SizedBox(height: 6),
+                Text(_multiTryOnEnabled
+                    ? 'Try your selected garments together on your own full-body photo.'
+                    : 'This experimental provider feature is currently disabled by the store.',
+                    style: AppType.bodySm(AppColors.subtext)),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: _pickTryOnPhoto,
+                  icon: const Icon(Icons.photo_outlined),
+                  label: Text(_tryOnPhoto == null ? 'CHOOSE FULL-BODY PHOTO' : 'CHANGE PHOTO'),
+                ),
+                if (_tryOnPhoto != null) Text('Photo selected', style: AppType.bodySm(AppColors.success)),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: _photoConsent,
+                  onChanged: (v) => setState(() => _photoConsent = v == true),
+                  title: const Text('I consent to sending my photo and selected garment images to FASHN for this preview.'),
+                  dense: true,
+                  controlAffinity: ListTileControlAffinity.leading,
+                ),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: _loading || !_multiTryOnEnabled ? null : _runOutfitTryOn,
+                    child: const Text('GENERATE COMPLETE OUTFIT'),
+                  ),
+                ),
+                ..._tryOnResults.map((url) => Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Image.network(
+                    url,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) => const Text('Preview image could not be loaded.'),
+                  ),
+                )),
+                Text('AI previews are visual simulations, not fit guarantees. Your original photo is sent to FASHN for this request and is not saved by LarkTribe.',
+                    style: AppType.bodySm(AppColors.subtext)),
+              ]),
+            ),
+          ],
           const SizedBox(height: 30),
           _sectionTitle('02 · Personal styling', 'Ask the stylist'),
           TextField(controller: _occasion, decoration: const InputDecoration(labelText: 'Occasion')),
@@ -374,7 +421,7 @@ class _FashionStudioScreenState extends State<FashionStudioScreen> {
               contentPadding: EdgeInsets.zero,
               title: Text(outfit['name']?.toString() ?? 'Saved outfit'),
               subtitle: Text('${(outfit['product_ids'] as List? ?? []).length} pieces'),
-              trailing: Wrap(mainAxisSize: MainAxisSize.min, children: [
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                 if ((outfit['share_token']?.toString() ?? '').isNotEmpty)
                   IconButton(icon: const Icon(Icons.share_outlined), onPressed: () => _shareOutfit(outfit)),
                 IconButton(icon: const Icon(Icons.delete_outline), onPressed: () async {
