@@ -457,6 +457,11 @@ class _FashionStudioScreenState extends State<FashionStudioScreen> {
               subtitle: Text(scene['description']?.toString() ?? ''),
               trailing: const Icon(Icons.open_in_new, size: 18),
               onTap: () async {
+                final productSlug = scene['product_slug']?.toString() ?? '';
+                if (productSlug.isNotEmpty) {
+                  await Navigator.push(context, MaterialPageRoute(builder: (_) => ProductDetailScreen(slug: productSlug)));
+                  return;
+                }
                 final url = scene['video_url']?.toString().isNotEmpty == true
                     ? scene['video_url'].toString()
                     : scene['model_url']?.toString() ?? '';
