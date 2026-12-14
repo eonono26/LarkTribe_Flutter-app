@@ -71,11 +71,15 @@ class _FashionStudioScreenState extends State<FashionStudioScreen> {
   Future<void> _load() async {
     try {
       final config = await ApiService.instance.fashionStudioConfig();
-      final prefs = await SharedPreferences.getInstance();
-      final plannerJson = jsonDecode(prefs.getString('lt_fashion_planner') ?? '{}') as Map;
-      final communityJson = jsonDecode(prefs.getString('lt_fashion_community') ?? '[]') as List;
-      final votesJson = jsonDecode(prefs.getString('lt_fashion_votes') ?? '[]') as List;
-      final scenes = await ApiService.instance.fashionArScenes();
+      final communityRows = await ApiService.instance.fashionCommunity();
+      final plannerRows = ApiService.instance.isLoggedIn ? await ApiService.instance.fashionPlanner() : <Map<String, dynamic>>[];
+      final plannerData = <String, List<int>>{};
+      for (final row in plannerRows) {
+        final day = row['day']?.toString() ?? '';
+        final id = int.tryParse(row['product_id']?.toString() ?? '');
+        if (day.isNotEmpty && id != null) plannerData.putIfAbsent(day, () => []).add(id);
+      }
+      final scenes = <Map<String, dynamic>>[];
       final wardrobe = ApiService.instance.isLoggedIn
           ? await ApiService.instance.fashionWardrobe()
           : <Map<String, dynamic>>[];
@@ -88,9 +92,9 @@ class _FashionStudioScreenState extends State<FashionStudioScreen> {
         _scenes = scenes;
         _wardrobe = wardrobe;
         _outfits = outfits;
-        _planner = plannerJson.map((key, value) => MapEntry(key.toString(), (value as List).map((v) => int.parse(v.toString())).toList()));
-        _community = communityJson.whereType<Map>().map((v) => v.cast<String, dynamic>()).toList();
-        _votes = votesJson.map((v) => v.toString()).toSet();
+        _planner = plannerData;
+        _community = communityRows;
+        _votes = communityRows.where((row) => row['voted'] == true).map((row) => row['id'].toString()).toSet();
       });
     } catch (e) {
       if (mounted) setState(() => _message = e.toString());
@@ -292,6 +296,20 @@ class _FashionStudioScreenState extends State<FashionStudioScreen> {
   }
 
   Future<void> _addPlannerPiece(String day, int productId) async {
+    if (ApiService.instance.isLoggedIn) {
+      try {
+        await ApiService.instance.fashionPlannerAdd(day, productId);
+        final rows = await ApiService.instance.fashionPlanner();
+        final next = <String, List<int>>{};
+        for (final row in rows) {
+          final d = row['day']?.toString() ?? '';
+          final id = int.tryParse(row['product_id']?.toString() ?? '');
+          if (d.isNotEmpty && id != null) next.putIfAbsent(d, () => []).add(id);
+        }
+        if (mounted) setState(() => _planner = next);
+      } catch (e) { if (mounted) setState(() => _message = e.toString()); }
+      return;
+    }
     final next = Map<String, List<int>>.from(_planner);
     next[day] = [...(next[day] ?? []), productId];
     final prefs = await SharedPreferences.getInstance();
@@ -300,32 +318,31 @@ class _FashionStudioScreenState extends State<FashionStudioScreen> {
   }
 
   Future<void> _publishCommunityLook() async {
+    if (!ApiService.instance.isLoggedIn) { setState(() => _message = 'Sign in to publish a community look.'); return; }
     if (_selected.isEmpty) { setState(() => _message = 'Build a look before sharing it.'); return; }
-    final post = <String, dynamic>{
-      'id': 'local-' + DateTime.now().millisecondsSinceEpoch.toString(),
-      'name': _outfitName.text.trim().isEmpty ? 'Community look' : _outfitName.text.trim(),
-      'occasion': _occasion.text.trim(),
-      'product_ids': _selected.map((p) => p.id).toList(),
-      'votes': 0,
-    };
-    final next = [post, ..._community];
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('lt_fashion_community', jsonEncode(next));
-    if (mounted) setState(() { _community = next; _message = 'Look shared on this device.'; });
+    try {
+      final post = await ApiService.instance.fashionCommunityPublish(
+        name: _outfitName.text.trim().isEmpty ? 'Community look' : _outfitName.text.trim(),
+        occasion: _occasion.text.trim(),
+        productIds: _selected.map((p) => p.id).toList(),
+      );
+      if (mounted) setState(() { _community = [post, ..._community]; _message = 'Your look is now shared with LarkTribe shoppers.'; });
+    } catch (e) { if (mounted) setState(() => _message = e.toString()); }
   }
 
   Future<void> _voteCommunity(String id) async {
-    final nextVotes = Set<String>.from(_votes);
-    if (!nextVotes.add(id)) nextVotes.remove(id);
-    final rows = _community.map((post) {
-      if (post['id'].toString() != id) return post;
-      final count = (post['votes'] as num? ?? 0).toInt();
-      return {...post, 'votes': (count + (nextVotes.contains(id) ? 1 : -1)).clamp(0, 999999)};
-    }).toList();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('lt_fashion_votes', jsonEncode(nextVotes.toList()));
-    await prefs.setString('lt_fashion_community', jsonEncode(rows));
-    if (mounted) setState(() { _votes = nextVotes; _community = rows; });
+    if (!ApiService.instance.isLoggedIn) { setState(() => _message = 'Sign in to vote for community looks.'); return; }
+    final lookId = int.tryParse(id);
+    if (lookId == null) return;
+    try {
+      final result = await ApiService.instance.fashionCommunityVote(lookId);
+      final rows = _community.map((post) => post['id'].toString() == id
+          ? {...post, 'votes': result['votes'], 'voted': result['voted']}
+          : post).toList();
+      final nextVotes = Set<String>.from(_votes);
+      if (result['voted'] == true) { nextVotes.add(id); } else { nextVotes.remove(id); }
+      if (mounted) setState(() { _votes = nextVotes; _community = rows; });
+    } catch (e) { if (mounted) setState(() => _message = e.toString()); }
   }
 
   Widget _productTile(ProductListItem p) {
