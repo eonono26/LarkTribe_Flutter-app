@@ -813,6 +813,39 @@ class ApiService {
     return (_ok(res) as Map).cast<String, dynamic>();
   }
 
+  Future<List<Map<String, dynamic>>> fashionPlanner() async {
+    final res = await _req('GET', '/fashion-studio/planner/');
+    return _list(_ok(res)).whereType<Map>().map((v) => v.cast<String, dynamic>()).toList();
+  }
+
+  Future<Map<String, dynamic>> fashionPlannerAdd(String day, int productId) async {
+    final res = await _req('POST', '/fashion-studio/planner/', body: {'day': day, 'product_id': productId});
+    return (_ok(res) as Map).cast<String, dynamic>();
+  }
+
+  Future<List<Map<String, dynamic>>> fashionCommunity() async {
+    final res = await _req('GET', '/fashion-studio/community/');
+    return _list(_ok(res)).whereType<Map>().map((v) => v.cast<String, dynamic>()).toList();
+  }
+
+  Future<Map<String, dynamic>> fashionCommunityPublish({
+    required String name,
+    required String occasion,
+    required List<int> productIds,
+  }) async {
+    final res = await _req('POST', '/fashion-studio/community/', body: {
+      'name': name,
+      'occasion': occasion,
+      'product_ids': productIds,
+    });
+    return (_ok(res) as Map).cast<String, dynamic>();
+  }
+
+  Future<Map<String, dynamic>> fashionCommunityVote(int lookId) async {
+    final res = await _req('POST', '/fashion-studio/community/$lookId/vote/');
+    return (_ok(res) as Map).cast<String, dynamic>();
+  }
+
   Future<Map<String, dynamic>> fashionResolveQr(String code) async {
     final res = await _req('GET', '/fashion-studio/qr/resolve/', query: {'code': code});
     return (_ok(res) as Map).cast<String, dynamic>();
