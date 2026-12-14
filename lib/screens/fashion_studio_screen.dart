@@ -1,12 +1,8 @@
 import 'dart:io';
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
-import 'package:model_viewer_plus/model_viewer_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../models/models.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
@@ -21,28 +17,22 @@ class FashionStudioScreen extends StatefulWidget {
 
 class _FashionStudioScreenState extends State<FashionStudioScreen> {
   final _search = TextEditingController();
-  final _qr = TextEditingController();
   final _outfitName = TextEditingController(text: 'My outfit');
   final _occasion = TextEditingController(text: 'Everyday');
   final _category = TextEditingController();
   final _maxPrice = TextEditingController();
-  final _scanner = MobileScannerController();
   final _picker = ImagePicker();
   File? _tryOnPhoto;
   bool _photoConsent = false;
   bool _multiTryOnEnabled = false;
   List<String> _tryOnResults = [];
+  List<ProductListItem> _products = [];
   List<ProductListItem> _results = [];
   List<ProductListItem> _selected = [];
   List<Map<String, dynamic>> _wardrobe = [];
   List<Map<String, dynamic>> _outfits = [];
-  List<Map<String, dynamic>> _scenes = [];
   List<ProductListItem> _suggestions = [];
-  ProductListItem? _qrProduct;
-  Map<String, dynamic>? _qrScene;
   bool _loading = false;
-  bool _scanning = false;
-  bool _resolving = false;
   String? _message;
   File? _lensPhoto;
   List<ProductListItem> _lensResults = [];
@@ -59,17 +49,16 @@ class _FashionStudioScreenState extends State<FashionStudioScreen> {
   @override
   void dispose() {
     _search.dispose();
-    _qr.dispose();
     _outfitName.dispose();
     _occasion.dispose();
     _category.dispose();
     _maxPrice.dispose();
-    _scanner.dispose();
     super.dispose();
   }
 
   Future<void> _load() async {
     try {
+      final page = await ApiService.instance.productsPage(ordering: '-created_at');
       final config = await ApiService.instance.fashionStudioConfig();
       final communityRows = await ApiService.instance.fashionCommunity();
       final plannerRows = ApiService.instance.isLoggedIn ? await ApiService.instance.fashionPlanner() : <Map<String, dynamic>>[];
@@ -79,7 +68,6 @@ class _FashionStudioScreenState extends State<FashionStudioScreen> {
         final id = int.tryParse(row['product_id']?.toString() ?? '');
         if (day.isNotEmpty && id != null) plannerData.putIfAbsent(day, () => []).add(id);
       }
-      final scenes = <Map<String, dynamic>>[];
       final wardrobe = ApiService.instance.isLoggedIn
           ? await ApiService.instance.fashionWardrobe()
           : <Map<String, dynamic>>[];
@@ -88,8 +76,8 @@ class _FashionStudioScreenState extends State<FashionStudioScreen> {
           : <Map<String, dynamic>>[];
       if (!mounted) return;
       setState(() {
+        _products = page.items;
         _multiTryOnEnabled = config['multi_garment_ai_tryon'] == true;
-        _scenes = scenes;
         _wardrobe = wardrobe;
         _outfits = outfits;
         _planner = plannerData;
@@ -236,46 +224,6 @@ class _FashionStudioScreenState extends State<FashionStudioScreen> {
       if (mounted) setState(() => _loading = false);
     }
   }
-
-  Future<void> _resolveQr(String code) async {
-    if (_resolving || code.trim().isEmpty) return;
-    setState(() {
-      _resolving = true;
-      _loading = true;
-      _scanning = false;
-    });
-    await _scanner.stop();
-    try {
-      final data = await ApiService.instance.fashionResolveQr(code.trim());
-      if (data['type'] == 'ar_scene' && data['scene'] is Map) {
-        if (mounted) setState(() {
-          _qrScene = (data['scene'] as Map).cast<String, dynamic>();
-          _qrProduct = null;
-          _message = 'AR campaign scene found.';
-        });
-      } else {
-        final product = ProductListItem.fromJson((data['product'] as Map).cast<String, dynamic>());
-        if (mounted) setState(() {
-          _qrProduct = product;
-          _qrScene = null;
-          _message = data['ar_available'] == true
-              ? 'Product found. Its existing 3D model is available.'
-              : 'Product found. No 3D model has been published for this product yet.';
-        });
-      }
-    } catch (e) {
-      if (mounted) setState(() {
-        _qrProduct = null;
-        _message = e.toString();
-      });
-    } finally {
-      if (mounted) setState(() {
-        _resolving = false;
-        _loading = false;
-      });
-    }
-  }
-
 
   Future<void> _pickLensPhoto() async {
     final image = await _picker.pickImage(source: ImageSource.gallery, imageQuality: 88);
