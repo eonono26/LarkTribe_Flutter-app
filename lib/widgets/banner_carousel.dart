@@ -106,35 +106,7 @@ class _HeroCarouselState extends State<HeroCarousel> {
             Container(color: const Color(0xFF0C0A09)),
             for (var i = 0; i < _count; i++)
               _BannerSlide(campaign: widget.campaigns[i], active: i == _index),
-            if (_count > 1)
-              Positioned(
-                bottom: 14,
-                left: 0,
-                right: 0,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    for (var i = 0; i < _count; i++)
-                      GestureDetector(
-                        onTap: () => _goTo(i),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 300),
-                          margin: const EdgeInsets.symmetric(horizontal: 4),
-                          width: i == _index ? 24 : 6,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            color: i == _index ? Colors.white : Colors.white.withOpacity(.4),
-                            borderRadius: BorderRadius.circular(3),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-                ),
-              ),
+
           ],
         ),
       ),
