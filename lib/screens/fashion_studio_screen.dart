@@ -1,7 +1,9 @@
 import 'dart:io';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:model_viewer_plus/model_viewer_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -42,6 +44,11 @@ class _FashionStudioScreenState extends State<FashionStudioScreen> {
   bool _scanning = false;
   bool _resolving = false;
   String? _message;
+  File? _lensPhoto;
+  List<ProductListItem> _lensResults = [];
+  Map<String, List<int>> _planner = {};
+  List<Map<String, dynamic>> _community = [];
+  Set<String> _votes = {};
 
   @override
   void initState() {
@@ -64,6 +71,10 @@ class _FashionStudioScreenState extends State<FashionStudioScreen> {
   Future<void> _load() async {
     try {
       final config = await ApiService.instance.fashionStudioConfig();
+      final prefs = await SharedPreferences.getInstance();
+      final plannerJson = jsonDecode(prefs.getString('lt_fashion_planner') ?? '{}') as Map;
+      final communityJson = jsonDecode(prefs.getString('lt_fashion_community') ?? '[]') as List;
+      final votesJson = jsonDecode(prefs.getString('lt_fashion_votes') ?? '[]') as List;
       final scenes = await ApiService.instance.fashionArScenes();
       final wardrobe = ApiService.instance.isLoggedIn
           ? await ApiService.instance.fashionWardrobe()
@@ -77,6 +88,9 @@ class _FashionStudioScreenState extends State<FashionStudioScreen> {
         _scenes = scenes;
         _wardrobe = wardrobe;
         _outfits = outfits;
+        _planner = plannerJson.map((key, value) => MapEntry(key.toString(), (value as List).map((v) => int.parse(v.toString())).toList()));
+        _community = communityJson.whereType<Map>().map((v) => v.cast<String, dynamic>()).toList();
+        _votes = votesJson.map((v) => v.toString()).toSet();
       });
     } catch (e) {
       if (mounted) setState(() => _message = e.toString());
@@ -258,6 +272,62 @@ class _FashionStudioScreenState extends State<FashionStudioScreen> {
     }
   }
 
+
+  Future<void> _pickLensPhoto() async {
+    final image = await _picker.pickImage(source: ImageSource.gallery, imageQuality: 88);
+    if (image != null && mounted) setState(() { _lensPhoto = File(image.path); _lensResults = []; });
+  }
+
+  Future<void> _runLensSearch() async {
+    if (_lensPhoto == null) { setState(() => _message = 'Choose an inspiration image first.'); return; }
+    setState(() => _loading = true);
+    try {
+      final results = await ApiService.instance.imageSearch(_lensPhoto!);
+      if (mounted) setState(() { _lensResults = results; _message = results.length.toString() + ' similar pieces found.'; });
+    } catch (e) {
+      if (mounted) setState(() => _message = e.toString());
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _addPlannerPiece(String day, int productId) async {
+    final next = Map<String, List<int>>.from(_planner);
+    next[day] = [...(next[day] ?? []), productId];
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('lt_fashion_planner', jsonEncode(next));
+    if (mounted) setState(() => _planner = next);
+  }
+
+  Future<void> _publishCommunityLook() async {
+    if (_selected.isEmpty) { setState(() => _message = 'Build a look before sharing it.'); return; }
+    final post = <String, dynamic>{
+      'id': 'local-' + DateTime.now().millisecondsSinceEpoch.toString(),
+      'name': _outfitName.text.trim().isEmpty ? 'Community look' : _outfitName.text.trim(),
+      'occasion': _occasion.text.trim(),
+      'product_ids': _selected.map((p) => p.id).toList(),
+      'votes': 0,
+    };
+    final next = [post, ..._community];
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('lt_fashion_community', jsonEncode(next));
+    if (mounted) setState(() { _community = next; _message = 'Look shared on this device.'; });
+  }
+
+  Future<void> _voteCommunity(String id) async {
+    final nextVotes = Set<String>.from(_votes);
+    if (!nextVotes.add(id)) nextVotes.remove(id);
+    final rows = _community.map((post) {
+      if (post['id'].toString() != id) return post;
+      final count = (post['votes'] as num? ?? 0).toInt();
+      return {...post, 'votes': (count + (nextVotes.contains(id) ? 1 : -1)).clamp(0, 999999)};
+    }).toList();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('lt_fashion_votes', jsonEncode(nextVotes.toList()));
+    await prefs.setString('lt_fashion_community', jsonEncode(rows));
+    if (mounted) setState(() { _votes = nextVotes; _community = rows; });
+  }
+
   Widget _productTile(ProductListItem p) {
     final selected = _selected.any((x) => x.id == p.id);
     return InkWell(
@@ -435,108 +505,60 @@ class _FashionStudioScreenState extends State<FashionStudioScreen> {
               ]),
             )),
           const SizedBox(height: 30),
-          _sectionTitle('05 · Scan and discover', 'QR product finder'),
-          TextField(controller: _qr, decoration: const InputDecoration(labelText: 'Paste QR content or product slug')),
-          const SizedBox(height: 8),
-          OutlinedButton(onPressed: _loading ? null : () => _resolveQr(_qr.text), child: const Text('LOOK UP PRODUCT')),
-          const SizedBox(height: 8),
-          ElevatedButton.icon(
-            onPressed: () async {
-              setState(() => _scanning = !_scanning);
-              if (_scanning) { await _scanner.start(); } else { await _scanner.stop(); }
-            },
-            icon: const Icon(Icons.qr_code_scanner),
-            label: Text(_scanning ? 'CLOSE SCANNER' : 'OPEN CAMERA SCANNER'),
-          ),
-          if (_scanning)
-            SizedBox(
-              height: 280,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: MobileScanner(
-                  controller: _scanner,
-                  onDetect: (capture) {
-                    if (capture.barcodes.isNotEmpty) {
-                      final value = capture.barcodes.first.rawValue;
-                      if (value != null && value.isNotEmpty) {
-                        _qr.text = value;
-                        _resolveQr(value);
-                      }
-                    }
-                  },
-                ),
-              ),
-            ),
-          if (_qrScene != null) ...[
-            const SizedBox(height: 10),
-            Text(_qrScene!['title']?.toString() ?? 'AR fashion scene', style: AppType.headlineMd(AppColors.ink)),
-            if ((_qrScene!['model_url']?.toString() ?? '').isNotEmpty)
-              SizedBox(
-                height: 300,
-                child: ModelViewer(
-                  src: _qrScene!['model_url'].toString(),
-                  alt: _qrScene!['title']?.toString() ?? 'AR fashion scene',
-                  ar: true,
-                  arModes: const ['scene-viewer', 'quick-look', 'webxr'],
-                  cameraControls: true,
-                  autoRotate: true,
-                  backgroundColor: Colors.white,
-                ),
-              ),
-            if ((_qrScene!['video_url']?.toString() ?? '').isNotEmpty)
-              TextButton(
-                onPressed: () => launchUrl(Uri.parse(_qrScene!['video_url'].toString()), mode: LaunchMode.externalApplication),
-                child: const Text('WATCH FASHION MOMENT'),
-              ),
-            if ((_qrScene!['product_slug']?.toString() ?? '').isNotEmpty)
-              TextButton(
-                onPressed: () => Navigator.push(context, MaterialPageRoute(
-                  builder: (_) => ProductDetailScreen(slug: _qrScene!['product_slug'].toString()),
-                )),
-                child: Text(_qrScene!['cta_label']?.toString() ?? 'SHOP THIS LOOK'),
-              ),
-          ],
-          if (_qrProduct != null) ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: _qrProduct!.imageUrl == null ? const Icon(Icons.checkroom) : Image.network(ApiService.instance.absoluteMediaUrl(_qrProduct!.imageUrl), width: 54, fit: BoxFit.cover),
-            title: Text(_qrProduct!.name),
-            subtitle: Text('KES ${_qrProduct!.price} · Open to view product AR if available'),
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProductDetailScreen(slug: _qrProduct!.slug))),
-          ),
           const SizedBox(height: 30),
-          _sectionTitle('06 · Campaign experiences', 'AR fashion moments'),
-          if (_scenes.isEmpty)
-            Text('No AR campaign scenes have been published yet.', style: AppType.bodySm(AppColors.subtext))
-          else
-            ..._scenes.map((scene) => ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.view_in_ar_outlined),
-              title: Text(scene['title']?.toString() ?? 'AR scene'),
-              subtitle: Text(scene['description']?.toString() ?? ''),
-              trailing: IconButton(
-                icon: const Icon(Icons.qr_code_2_outlined, size: 20),
-                onPressed: () async {
-                  final marker = scene['marker_code']?.toString() ?? '';
-                  if (marker.isEmpty) return;
-                  await Clipboard.setData(ClipboardData(text: 'LARKTRIBE-AR:$marker'));
-                  if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('AR QR payload copied.')));
-                },
+          _sectionTitle('05 · Plan your style', 'Weekly outfit planner'),
+          Text('Your plan is saved on this device. Add pieces to each day as you build your week.', style: AppType.bodySm(AppColors.subtext)),
+          ...['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((day) => Card(
+            elevation: 0, color: AppColors.surface,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(day.toUpperCase(), style: AppType.labelBadge(AppColors.subtext)),
+                const SizedBox(height: 5),
+                Text((_planner[day] ?? []).length.toString() + ' planned pieces', style: AppType.bodySm(AppColors.ink)),
+                if ((_planner[day] ?? []).isNotEmpty)
+                  Wrap(spacing: 5, children: (_planner[day] ?? []).map((id) => Chip(label: Text('Piece ' + id.toString()))).toList()),
+                DropdownButton<int>(
+                  isExpanded: true, hint: const Text('Add a piece to this day'),
+                  items: _products.map((p) => DropdownMenuItem(value: p.id, child: Text(p.name, overflow: TextOverflow.ellipsis))).toList(),
+                  onChanged: (id) { if (id != null) _addPlannerPiece(day, id); },
+                ),
+              ]),
+            ),
+          )),
+          const SizedBox(height: 30),
+          _sectionTitle('06 · Share your style', 'Community looks'),
+          Text('Publish your selected pieces in Outfit Builder and vote for looks shared on this device.', style: AppType.bodySm(AppColors.subtext)),
+          OutlinedButton(onPressed: _publishCommunityLook, child: const Text('PUBLISH MY SELECTED LOOK')),
+          if (_community.isEmpty) Text('No looks shared yet. Create the first one.', style: AppType.bodySm(AppColors.subtext)),
+          ..._community.map((post) {
+            final postId = post['id'].toString();
+            final ids = (post['product_ids'] as List? ?? []).map((v) => int.tryParse(v.toString())).whereType<int>().toList();
+            final pieces = _products.where((p) => ids.contains(p.id)).toList();
+            final voted = _votes.contains(postId);
+            return Card(
+              elevation: 0, color: AppColors.surface,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(post['occasion']?.toString() ?? 'STYLE LOOK', style: AppType.labelBadge(AppColors.subtext)),
+                  const SizedBox(height: 5),
+                  Text(post['name']?.toString() ?? 'Community look', style: AppType.headlineMd(AppColors.ink)),
+                  if (pieces.isNotEmpty) SizedBox(height: 280, child: ListView(scrollDirection: Axis.horizontal, children: pieces.map(_productTile).toList())),
+                  OutlinedButton(onPressed: () => _voteCommunity(postId), child: Text((voted ? '♥ VOTED' : '♡ VOTE') + ' · ' + (post['votes'] ?? 0).toString())),
+                ]),
               ),
-              onTap: () async {
-                final productSlug = scene['product_slug']?.toString() ?? '';
-                if (productSlug.isNotEmpty) {
-                  await Navigator.push(context, MaterialPageRoute(builder: (_) => ProductDetailScreen(slug: productSlug)));
-                  return;
-                }
-                final url = scene['video_url']?.toString().isNotEmpty == true
-                    ? scene['video_url'].toString()
-                    : scene['model_url']?.toString() ?? '';
-                if (url.isNotEmpty) await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-              },
-            )),
+            );
+          }),
+          const SizedBox(height: 30),
+          _sectionTitle('07 · Find your inspiration', 'Fashion lens'),
+          Text('Upload an inspiration image to find visually similar pieces in the LarkTribe catalogue.', style: AppType.bodySm(AppColors.subtext)),
+          OutlinedButton.icon(onPressed: _pickLensPhoto, icon: const Icon(Icons.image_search_outlined), label: Text(_lensPhoto == null ? 'CHOOSE INSPIRATION IMAGE' : 'CHANGE IMAGE')),
+          if (_lensPhoto != null) Image.file(_lensPhoto!, height: 240, fit: BoxFit.contain),
+          ElevatedButton(onPressed: _loading ? null : _runLensSearch, child: const Text('FIND SIMILAR PIECES')),
+          if (_lensResults.isNotEmpty) SizedBox(height: 300, child: ListView(scrollDirection: Axis.horizontal, children: _lensResults.map(_productTile).toList())),
           const SizedBox(height: 18),
-          Text('AI previews are visual simulations, not fit guarantees. Multi-item AI generation and physical RFID mirrors are not enabled until their provider and hardware requirements are verified.',
-              style: AppType.bodySm(AppColors.subtext)),
+          Text('Fashion Studio experiences are 2D. AI previews are visual simulations, not fit guarantees.', style: AppType.bodySm(AppColors.subtext)),
           if (_loading) const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator())),
         ],
       ),
