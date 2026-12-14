@@ -5,6 +5,7 @@ import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/auth_gate.dart';
 import '../widgets/banner_carousel.dart';
+import '../widgets/interactive_campaign_rail.dart';
 import '../widgets/chatbot_sheet.dart';
 import '../widgets/common.dart';
 import '../widgets/product_card.dart';
@@ -533,6 +534,9 @@ class _HomeScreenState extends State<HomeScreen> {
                             heroCampaigns.isNotEmpty
                                 ? HeroCarousel(campaigns: heroCampaigns)
                                 : _fallbackHero(),
+                            InteractiveCampaignRail(
+                              campaigns: _campaigns.where((campaign) => campaign.placement == 'interactive_banner' && campaign.isLive && campaign.image != null && campaign.image!.isNotEmpty).toList(),
+                            ),
                             _categoryPillars(),
                             Padding(
                               padding: const EdgeInsets.fromLTRB(AppSpacing.pageGutter, 14, AppSpacing.pageGutter, 2),
