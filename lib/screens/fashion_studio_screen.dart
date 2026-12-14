@@ -160,8 +160,8 @@ class _FashionStudioScreenState extends State<FashionStudioScreen> {
       setState(() => _message = 'Multi-item try-on is not enabled by the store yet.');
       return;
     }
-    if (_selected.length < 2 || _tryOnPhoto == null || !_photoConsent) {
-      setState(() => _message = 'Select at least two garments, upload a full-body photo and give consent.');
+    if (_selected.length < 2 || _selected.length > 5 || _tryOnPhoto == null || !_photoConsent) {
+      setState(() => _message = 'Select 2 to 5 garments, upload a full-body photo and give consent.');
       return;
     }
     setState(() { _loading = true; _tryOnResults = []; });
