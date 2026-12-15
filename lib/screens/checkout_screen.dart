@@ -80,7 +80,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         _useAddress(addresses.first);
       }
       final defMethod = methods.where((m) => m.isDefault).toList();
-      if (defMethod.isNotEmpty && (defMethod.first.type != 'card' || _cardEnabled) && (defMethod.first.type != 'mpesa' || _mpesaEnabled) && (defMethod.first.type != 'cod' || _codEnabled)) _payment = defMethod.first.type;
+      if (defMethod.isNotEmpty && (defMethod.first.type == 'mpesa' && _mpesaEnabled || defMethod.first.type == 'card' && _cardEnabled)) _payment = defMethod.first.type;
     });
   }
 
@@ -495,18 +495,58 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Column(children: [
-              _paymentOption('mpesa', 'M-Pesa', 'M-Pesa Express (STK Push) via Safaricom', Icons.phone_android, enabled: _mpesaEnabled),
+              Row(children: [
+                Expanded(
+                  child: InkButton(
+                    'M-Pesa',
+                    height: 44,
+                    onPressed: _mpesaEnabled ? () => setState(() => _payment = 'mpesa') : null,
+                    variant: _payment == 'mpesa' ? InkVariant.filled : InkVariant.outline,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: InkButton(
+                    'Card',
+                    height: 44,
+                    onPressed: _cardEnabled ? () => setState(() => _payment = 'card') : null,
+                    variant: _payment == 'card' ? InkVariant.filled : InkVariant.outline,
+                  ),
+                ),
+              ]),
+              const SizedBox(height: 14),
               if (_payment == 'mpesa' && _mpesaEnabled)
                 Panel(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  child: Text('You will receive an M-Pesa prompt on your phone. Confirm the payment on your handset; the order will only show as paid after Safaricom confirms it.',
-                      style: AppType.bodySm(AppColors.inkSoft)),
+                  margin: EdgeInsets.zero,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Expanded(child: Text('M-Pesa Express (STK Push)', style: AppType.headlineSm(AppColors.ink))),
+                      Text('SAFARICOM', style: AppType.labelBadge(AppColors.success)),
+                    ]),
+                    const SizedBox(height: 8),
+                    Text('Payment request will be sent to ${_phone.text}. Confirm it on your phone. Your order will only show as paid after Safaricom confirms it.',
+                        style: AppType.bodySm(AppColors.inkSoft)),
+                    const SizedBox(height: 10),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        onPressed: () => setState(() => _currentStep = 0),
+                        child: const Text('Change phone number'),
+                      ),
+                    ),
+                  ]),
                 ),
-              _paymentOption('card', 'Visa / Mastercard', _cardEnabled ? 'Secure checkout via ${_cardProviders.contains("stripe") ? "Stripe" : "Paystack"}' : 'Available when card payments are configured', Icons.credit_card, enabled: _cardEnabled),
-              _paymentOption('cod', 'Cash on delivery', 'Pay the courier on arrival', Icons.payments_outlined, enabled: _codEnabled),
+              if (_payment == 'card' && _cardEnabled)
+                Panel(
+                  margin: EdgeInsets.zero,
+                  child: Text(
+                    'Secure card checkout via ${_cardProviders.contains("stripe") ? "Stripe" : "Paystack"}. You will be redirected to the payment provider to complete your payment.',
+                    style: AppType.bodySm(AppColors.inkSoft),
+                  ),
+                ),
             ]),
           ),
-          if (!_mpesaEnabled && !_cardEnabled && !_codEnabled)
+          if (!_mpesaEnabled && !_cardEnabled)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: Text('Checkout is temporarily unavailable. Please contact support.', style: AppType.bodySm(AppColors.error)),
