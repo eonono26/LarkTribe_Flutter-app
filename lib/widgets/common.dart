@@ -316,9 +316,7 @@ DateTime? _unreadAt;
 /// avatar. Sits above the scroll view, separated by a hairline when [line].
 class AtelierTopBar extends StatefulWidget {
   final bool line;
-  final bool showAnnouncement;
-  final bool showAvatar;
-  const AtelierTopBar({super.key, this.line = true, this.showAnnouncement = true, this.showAvatar = true});
+  const AtelierTopBar({super.key, this.line = true});
 
   @override
   State<AtelierTopBar> createState() => _AtelierTopBarState();
@@ -356,7 +354,7 @@ class _AtelierTopBarState extends State<AtelierTopBar> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (_showAnnouncement && widget.showAnnouncement)
+            if (_showAnnouncement)
               Container(
                 width: double.infinity,
                 color: const Color(0xFFF6C7A8),
@@ -433,10 +431,8 @@ class _AtelierTopBarState extends State<AtelierTopBar> {
                   _loadUnread();
                 },
               ),
-              if (widget.showAvatar) ...[
-                const SizedBox(width: 4),
-                const AvatarDot(),
-              ],
+              const SizedBox(width: 4),
+              const AvatarDot(),
             ],
           ),
         ),
