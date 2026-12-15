@@ -242,68 +242,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         setState(() => _currentStep = 3);
         break;
       case 3:
-        content = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          _stepTitle('Step 4 / 6', 'Payment', 'Choose how you would like to pay for your order.'),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Column(children: [
-              Row(children: [
-                Expanded(
-                  child: InkButton(
-                    'M-Pesa',
-                    height: 44,
-                    onPressed: _mpesaEnabled ? () => setState(() => _payment = 'mpesa') : null,
-                    variant: _payment == 'mpesa' ? InkVariant.filled : InkVariant.outline,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: InkButton(
-                    'Card',
-                    height: 44,
-                    onPressed: _cardEnabled ? () => setState(() => _payment = 'card') : null,
-                    variant: _payment == 'card' ? InkVariant.filled : InkVariant.outline,
-                  ),
-                ),
-              ]),
-              const SizedBox(height: 14),
-              if (_payment == 'mpesa' && _mpesaEnabled)
-                Panel(
-                  margin: EdgeInsets.zero,
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Row(children: [
-                      Expanded(child: Text('M-Pesa Express (STK Push)', style: AppType.headlineSm(AppColors.ink))),
-                      Text('SAFARICOM', style: AppType.labelBadge(AppColors.success)),
-                    ]),
-                    const SizedBox(height: 8),
-                    Text('Payment request will be sent to ${_phone.text}. Confirm it on your phone. Your order will only show as paid after Safaricom confirms it.',
-                        style: AppType.bodySm(AppColors.inkSoft)),
-                    const SizedBox(height: 10),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton(
-                        onPressed: () => setState(() => _currentStep = 0),
-                        child: const Text('Change phone number'),
-                      ),
-                    ),
-                  ]),
-                ),
-              if (_payment == 'card' && _cardEnabled)
-                Panel(
-                  margin: EdgeInsets.zero,
-                  child: Text(
-                    'Secure card checkout via ${_cardProviders.contains("stripe") ? "Stripe" : "Paystack"}. You will be redirected to the payment provider to complete your payment.',
-                    style: AppType.bodySm(AppColors.inkSoft),
-                  ),
-                ),
-            ]),
-          ),
-          if (!_mpesaEnabled && !_cardEnabled)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Text('Checkout is temporarily unavailable. Please contact support.', style: AppType.bodySm(AppColors.error)),
-            ),
-        ]);
+        final paymentEnabled = _payment == 'mpesa' ? _mpesaEnabled : _payment == 'card' && _cardEnabled;
+        if (!paymentEnabled) {
+          setState(() => _error = 'Choose an available payment method.');
+          return;
+        }
+        setState(() => _currentStep = 4);
         break;
       case 4:
         await _place();
