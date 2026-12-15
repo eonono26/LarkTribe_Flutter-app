@@ -130,20 +130,20 @@ class AppText {
 class AppType {
   static TextStyle display(Color c) => GoogleFonts.playfairDisplay(
       fontSize: 40, fontWeight: FontWeight.w400, height: 1.2, letterSpacing: -0.8, color: c);
-  static TextStyle headlineLg(Color c) => GoogleFonts.bodoniModa(
+  static TextStyle headlineLg(Color c) => GoogleFonts.playfairDisplay(
       fontSize: 32, fontWeight: FontWeight.w400, height: 1.19, letterSpacing: -0.32, color: c);
-  static TextStyle headlineLgMobile(Color c) => GoogleFonts.bodoniModa(
+  static TextStyle headlineLgMobile(Color c) => GoogleFonts.playfairDisplay(
       fontSize: 26, fontWeight: FontWeight.w400, height: 1.23, letterSpacing: -0.26, color: c);
-  static TextStyle headlineMd(Color c) => GoogleFonts.bodoniModa(
+  static TextStyle headlineMd(Color c) => GoogleFonts.playfairDisplay(
       fontSize: 22, fontWeight: FontWeight.w500, height: 1.27, color: c);
-  static TextStyle headlineSm(Color c) => GoogleFonts.bodoniModa(
+  static TextStyle headlineSm(Color c) => GoogleFonts.playfairDisplay(
       fontSize: 18, fontWeight: FontWeight.w500, height: 1.33, letterSpacing: 0.18, color: c);
 
-  static TextStyle bodyLg(Color c) => GoogleFonts.inter(
+  static TextStyle bodyLg(Color c) => GoogleFonts.redHatText(
       fontSize: 16, fontWeight: FontWeight.w400, height: 1.62, letterSpacing: -0.16, color: c);
-  static TextStyle bodyMd(Color c) => GoogleFonts.inter(
+  static TextStyle bodyMd(Color c) => GoogleFonts.redHatText(
       fontSize: 14, fontWeight: FontWeight.w400, height: 1.57, color: c);
-  static TextStyle bodySm(Color c) => GoogleFonts.inter(
+  static TextStyle bodySm(Color c) => GoogleFonts.redHatText(
       fontSize: 12, fontWeight: FontWeight.w400, height: 1.5, letterSpacing: 0.12, color: c);
 
   /// 11px / 600 / 0.14em — uppercase at the call site.
