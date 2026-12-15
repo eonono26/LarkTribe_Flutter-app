@@ -224,7 +224,6 @@ class _CatalogScreenState extends State<CatalogScreen> {
                             child: Row(children: [
                               Expanded(child: Text('Shop', style: AppType.headlineLgMobile(AppColors.ink).copyWith(fontSize: 30))),
                               IconButton(onPressed: () => _go(const CartScreen()), icon: const Icon(Icons.shopping_bag_outlined)),
-                              IconButton(onPressed: () => _go(const SearchScreen()), icon: const Icon(Icons.search)),
                             ]),
                           ),
                           Padding(
