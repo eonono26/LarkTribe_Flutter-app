@@ -44,6 +44,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   double? _deliveryFee;
   String? _locationNote;
   String? _error;
+  int _currentStep = 0;
+  Map<String, dynamic>? _placedOrder;
 
   @override
   void initState() {
@@ -171,6 +173,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       setState(() => _error = 'Please complete your delivery details.');
       return;
     }
+    if (_payment.isEmpty) {
+      setState(() => _error = 'Choose an available payment method.');
+      return;
+    }
     setState(() {
       _placing = true;
       _error = null;
@@ -198,49 +204,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       }
       await context.read<CartProvider>().refresh();
       if (!mounted) return;
-      final number = order['order_number']?.toString() ?? '';
-      final total = order['total']?.toString() ?? '0';
-      await showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (ctx) => AlertDialog(
-          title: Text('Order placed', style: AppType.headlineMd(AppColors.ink)),
-          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Eyebrow('Order number'),
-            const SizedBox(height: 4),
-            Text('#$number', style: AppType.headlineSm(AppColors.ink)),
-            const SizedBox(height: 12),
-            Text('Total ${formatKES(total)}', style: AppText.price(15)),
-            const SizedBox(height: 12),
-            Text(
-              _payment == 'cod'
-                  ? 'Pay the courier when your order arrives.'
-                  : 'We will confirm your payment shortly.',
-              style: AppType.bodyMd(AppColors.inkSoft),
-            ),
-          ]),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(ctx);
-              },
-              child: const Text('Done'),
-            ),
-            if (api.isLoggedIn || number.isNotEmpty)
-              TextButton(
-                onPressed: () {
-                  Navigator.pop(ctx);
-                  Navigator.push(context,
-                      MaterialPageRoute(builder: (_) => OrderDetailScreen(orderNumber: number)));
-                },
-                child: const Text('Track order'),
-              ),
-          ],
-        ),
-      );
-      if (!mounted) return;
-      Navigator.popUntil(context, (r) => r.isFirst);
-      shellTab.value = api.isLoggedIn ? 4 : 0;
+      setState(() {
+        _placedOrder = order;
+        _currentStep = 5;
+      });
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
@@ -250,20 +217,102 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     }
   }
 
-  Widget _step(String number, String title, Widget child) => Padding(
-        padding: const EdgeInsets.only(bottom: 28),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Text('0$number', style: AppType.labelBadge(AppColors.goldDeep)),
-            const SizedBox(width: 8),
-            Text('/ 03', style: AppType.labelBadge(AppColors.inkSoft)),
-            const SizedBox(width: 12),
-            Text(title.toUpperCase(), style: AppType.labelCaps(AppColors.ink)),
-          ]),
-          const SizedBox(height: 16),
-          child,
-        ]),
-      );
+  void _finishCheckout() {
+    Navigator.popUntil(context, (route) => route.isFirst);
+    shellTab.value = ApiService.instance.isLoggedIn ? 4 : 0;
+  }
+
+  Future<void> _continueCheckout() async {
+    setState(() => _error = null);
+    switch (_currentStep) {
+      case 0:
+        if (!ApiService.instance.isLoggedIn && _email.text.trim().isEmpty) {
+          setState(() => _error = 'Enter your email so we can send your receipt.');
+          return;
+        }
+        if (_name.text.trim().isEmpty || _phone.text.trim().isEmpty) {
+          setState(() => _error = 'Enter your full name and phone number.');
+          return;
+        }
+        setState(() => _currentStep = 1);
+        break;
+      case 1:
+        if (_address.text.trim().isEmpty || _city.text.trim().isEmpty) {
+          setState(() => _error = 'Enter your town and delivery address.');
+          return;
+        }
+        setState(() => _currentStep = 2);
+        break;
+      case 2:
+        setState(() => _currentStep = 3);
+        break;
+      case 3:
+        if (_payment.isEmpty) {
+          setState(() => _error = 'Choose an available payment method.');
+          return;
+        }
+        setState(() => _currentStep = 4);
+        break;
+      case 4:
+        await _place();
+        break;
+      case 5:
+        _finishCheckout();
+        break;
+    }
+  }
+
+  Widget _progressHeader() {
+    const labels = ['Info', 'Address', 'Delivery', 'Payment', 'Review', 'Done'];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+      child: Row(
+        children: List.generate(labels.length, (index) {
+          final active = index <= _currentStep;
+          return Expanded(
+            child: Column(
+              children: [
+                Container(
+                  width: 26,
+                  height: 26,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: active ? AppColors.ink : AppColors.surface,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: active ? AppColors.ink : AppColors.line),
+                  ),
+                  child: Text(
+                    '${index + 1}',
+                    style: AppType.labelBadge(active ? Colors.white : AppColors.subtext).copyWith(fontSize: 9),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  labels[index].toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppType.labelBadge(active ? AppColors.ink : AppColors.subtext).copyWith(fontSize: 8),
+                ),
+              ],
+            ),
+          );
+        }),
+      ),
+    );
+  }
+
+  Widget _stepTitle(String eyebrow, String title, String subtitle) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 22),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(eyebrow.toUpperCase(), style: AppType.labelBadge(AppColors.subtext)),
+        const SizedBox(height: 5),
+        Text(title, style: AppType.headlineLgMobile(AppColors.ink).copyWith(fontSize: 27)),
+        const SizedBox(height: 6),
+        Text(subtitle, style: AppType.bodySm(AppColors.subtext)),
+      ]),
+    );
+  }
 
   Widget _paymentOption(String value, String title, String subtitle, IconData icon, {bool enabled = true}) {
     final selected = _payment == value;
@@ -294,142 +343,266 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final cart = context.watch<CartProvider>();
+    final cartProvider = context.watch<CartProvider>();
     final api = ApiService.instance;
     final member = api.isLoggedIn;
-    final t = CartTotals.compute(cart.subtotal, member: member, coupon: widget.couponDiscount, shippingOverride: _deliveryFee);
+    final totals = CartTotals.compute(
+      cartProvider.subtotal,
+      member: member,
+      coupon: widget.couponDiscount,
+      shippingOverride: _deliveryFee,
+    );
+    final items = cartProvider.cart?.items ?? const <CartItem>[];
+    final placed = _placedOrder ?? const <String, dynamic>{};
+    final orderNumber = placed['order_number']?.toString() ?? '';
+    final orderTotal = placed['total']?.toString() ?? totals.total.toStringAsFixed(0);
 
-    return Scaffold(
-      backgroundColor: AppColors.paper,
-      appBar: const AtelierAppBar(title: 'Secure checkout'),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 22, 16, 32),
-        children: [
-          Text('Checkout', style: AppType.headlineLg(AppColors.ink)),
-          const SizedBox(height: 22),
-          _step(
-            '1',
-            'Contact',
-            member
-                ? Panel(
-                    margin: EdgeInsets.zero,
-                    child: Row(children: [
-                      const Icon(Icons.verified_user_outlined, size: 18),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text('Signed in as ${api.cachedProfile?.displayName ?? 'member'}',
-                            style: AppType.bodyMd(AppColors.ink)),
-                      ),
-                    ]),
-                  )
-                : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    LabeledField(
-                        label: 'Email for your receipt',
-                        controller: _email,
-                        keyboardType: TextInputType.emailAddress),
-                    GestureDetector(
-                      onTap: () async {
-                        if (await ensureSignedIn(context) && mounted) {
-                          setState(() {});
-                          _prefill();
-                        }
-                      },
-                      child: Text('ALREADY A MEMBER? SIGN IN TO SAVE 5%',
-                          style: AppType.labelBadge(AppColors.goldDeep)
-                              .copyWith(decoration: TextDecoration.underline)),
-                    ),
-                  ]),
+    Widget content;
+    switch (_currentStep) {
+      case 0:
+        content = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _stepTitle('Step 1 / 6', 'Customer Information', 'Where should we send your order updates?'),
+          if (member)
+            Panel(
+              margin: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(children: [
+                const Icon(Icons.verified_user_outlined, size: 18),
+                const SizedBox(width: 10),
+                Expanded(child: Text('Signed in as ${api.cachedProfile?.displayName ?? 'member'}', style: AppType.bodyMd(AppColors.ink))),
+              ]),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: LabeledField(label: 'Email Address', controller: _email, keyboardType: TextInputType.emailAddress),
+            ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: LabeledField(label: 'Full Name', controller: _name, capitalization: TextCapitalization.words),
           ),
-          _step(
-            '2',
-            'Delivery',
-            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              if (_saved.isNotEmpty) ...[
-                SizedBox(
-                  height: 44,
-                  child: ListView(scrollDirection: Axis.horizontal, children: [
-                    for (final a in _saved)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: PillChip(a.label.isEmpty ? 'Address' : a.label[0].toUpperCase() + a.label.substring(1),
-                            selected: _selectedAddress == a.id,
-                            icon: Icons.place_outlined,
-                            onTap: () => setState(() => _useAddress(a))),
-                      ),
-                  ]),
-                ),
-                const SizedBox(height: 16),
-              ],
-              LabeledField(label: 'Full name', controller: _name, capitalization: TextCapitalization.words),
-              LabeledField(label: 'Phone', controller: _phone, keyboardType: TextInputType.phone, hint: '07XX XXX XXX'),
-              CheckboxListTile(
-                contentPadding: EdgeInsets.zero,
-                value: _whatsappUpdates,
-                onChanged: (value) => setState(() => _whatsappUpdates = value == true),
-                controlAffinity: ListTileControlAffinity.leading,
-                title: Text('Send my order updates on WhatsApp.', style: AppType.bodySm(AppColors.inkSoft)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: LabeledField(label: 'Phone Number (Kenya)', controller: _phone, keyboardType: TextInputType.phone, hint: '+254 7XX XXX XXX'),
+          ),
+          CheckboxListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+            value: _whatsappUpdates,
+            onChanged: (value) => setState(() => _whatsappUpdates = value == true),
+            controlAffinity: ListTileControlAffinity.leading,
+            title: Text('Send my order updates on WhatsApp', style: AppType.bodySm(AppColors.inkSoft)),
+          ),
+        ]);
+        break;
+      case 1:
+        content = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _stepTitle('Step 2 / 6', 'Delivery Address', 'Add the Kenyan address where your order should arrive.'),
+          if (_saved.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final address in _saved)
+                    ChoiceChip(
+                      label: Text(address.label.isEmpty ? 'Saved address' : address.label),
+                      selected: _selectedAddress == address.id,
+                      onSelected: (_) => setState(() => _useAddress(address)),
+                      selectedColor: AppColors.surface,
+                      backgroundColor: Colors.white,
+                      shape: const RoundedRectangleBorder(side: BorderSide(color: AppColors.line)),
+                    ),
+                ],
               ),
-              LabeledField(label: 'Address', controller: _address, hint: 'Street, building, apartment'),
-              LabeledField(label: 'City / town', controller: _city, capitalization: TextCapitalization.words),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: OutlinedButton.icon(
-                  onPressed: _captureDeliveryLocation,
-                  icon: const Icon(Icons.my_location, size: 17),
-                  label: Text(_deliveryPosition == null ? 'Use my location' : 'Location saved'),
-                ),
+            ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: LabeledField(label: 'Town / Estate / Area', controller: _city, capitalization: TextCapitalization.words),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: LabeledField(label: 'Building / Apartment / Landmark', controller: _address, hint: 'Street, building, apartment'),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                onPressed: _captureDeliveryLocation,
+                icon: const Icon(Icons.my_location, size: 17),
+                label: Text(_deliveryPosition == null ? 'Use my location' : 'Location saved'),
               ),
-              if (_locationNote != null) Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Align(alignment: Alignment.centerLeft, child: Text(_locationNote!, style: AppType.bodySm(AppColors.subtext))),
+            ),
+          ),
+          if (_locationNote != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+              child: Text(_locationNote!, style: AppType.bodySm(AppColors.subtext)),
+            ),
+        ]);
+        break;
+      case 2:
+        content = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _stepTitle('Step 3 / 6', 'Delivery Method', 'Your delivery estimate is based on the address provided.'),
+          Panel(
+            margin: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Icon(Icons.local_shipping_outlined, size: 22),
+              const SizedBox(width: 12),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(_city.text.toLowerCase().contains('nairobi') ? 'Nairobi Express Delivery' : 'Kenya Courier Delivery',
+                    style: AppType.bodyMd(AppColors.ink).copyWith(fontWeight: FontWeight.w600)),
+                const SizedBox(height: 4),
+                Text(_locationNote ?? 'Delivery timing is confirmed for your address after checkout.',
+                    style: AppType.bodySm(AppColors.subtext)),
+              ])),
+              Text(
+                _deliveryFee == null ? (totals.shipping == 0 ? 'Complimentary' : formatKES(totals.shipping.toStringAsFixed(0))) : formatKES(_deliveryFee!.toStringAsFixed(0)),
+                style: AppType.labelBadge(AppColors.ink),
               ),
             ]),
           ),
-          _step(
-            '3',
-            'Payment',
-            Column(children: [
-              _paymentOption('mpesa', 'M-Pesa', 'Pay with your phone via Safaricom Daraja', Icons.phone_android, enabled: _mpesaEnabled),
+        ]);
+        break;
+      case 3:
+        content = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _stepTitle('Step 4 / 6', 'Payment', 'Choose how you would like to pay for your order.'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(children: [
+              _paymentOption('mpesa', 'M-Pesa', 'M-Pesa Express (STK Push) via Safaricom', Icons.phone_android, enabled: _mpesaEnabled),
+              if (_payment == 'mpesa' && _mpesaEnabled)
+                Panel(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  child: Text('You will receive an M-Pesa prompt on your phone. Confirm the payment on your handset; the order will only show as paid after Safaricom confirms it.',
+                      style: AppType.bodySm(AppColors.inkSoft)),
+                ),
               _paymentOption('card', 'Visa / Mastercard', _cardEnabled ? 'Secure checkout via ${_cardProviders.contains("stripe") ? "Stripe" : "Paystack"}' : 'Available when card payments are configured', Icons.credit_card, enabled: _cardEnabled),
               _paymentOption('cod', 'Cash on delivery', 'Pay the courier on arrival', Icons.payments_outlined, enabled: _codEnabled),
             ]),
           ),
+          if (!_mpesaEnabled && !_cardEnabled && !_codEnabled)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Text('Checkout is temporarily unavailable. Please contact support.', style: AppType.bodySm(AppColors.error)),
+            ),
+        ]);
+        break;
+      case 4:
+        content = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _stepTitle('Step 5 / 6', 'Order Review', 'Check your delivery details and items before placing the order.'),
           Panel(
-            margin: EdgeInsets.zero,
-            padding: const EdgeInsets.all(18),
+            margin: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('DELIVER TO', style: AppType.labelBadge(AppColors.subtext)),
+              const SizedBox(height: 5),
+              Text('${_name.text} · ${_address.text}, ${_city.text}', style: AppType.bodyMd(AppColors.ink)),
+              const Divider(height: 24),
+              Text('DELIVERY', style: AppType.labelBadge(AppColors.subtext)),
+              const SizedBox(height: 5),
+              Text(_city.text.toLowerCase().contains('nairobi') ? 'Nairobi Express Delivery' : 'Kenya Courier Delivery', style: AppType.bodyMd(AppColors.ink)),
+              const Divider(height: 24),
+              Text('PAYMENT', style: AppType.labelBadge(AppColors.subtext)),
+              const SizedBox(height: 5),
+              Text(_payment == 'mpesa' ? 'M-Pesa Express' : _payment == 'card' ? 'Card' : 'Cash on delivery', style: AppType.bodyMd(AppColors.ink)),
+            ]),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 18, 16, 8),
+            child: Text('ITEMS IN YOUR ORDER', style: AppType.labelBadge(AppColors.ink)),
+          ),
+          for (final item in items)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+              child: Row(children: [
+                Expanded(child: Text('${item.product.name} × ${item.quantity}', style: AppType.bodySm(AppColors.ink))),
+                Text(formatKES(((double.tryParse(item.product.price) ?? 0) * item.quantity).toStringAsFixed(0)), style: AppText.price(13)),
+              ]),
+            ),
+          Panel(
+            margin: const EdgeInsets.fromLTRB(16, 14, 16, 0),
             child: Column(children: [
-              KeyValueRow('Subtotal', formatKES(t.subtotal.toStringAsFixed(0))),
-              KeyValueRow('Delivery', t.shipping == 0 ? 'FREE' : formatKES(t.shipping.toStringAsFixed(0)),
-                  valueColor: t.shipping == 0 ? AppColors.goldDeep : null),
-              if (member && t.member > 0)
-                KeyValueRow('Member discount (5%)', '− ${formatKES(t.member.toStringAsFixed(0))}',
-                    valueColor: AppColors.goldDeep),
-              if (t.coupon > 0)
-                KeyValueRow('Promo ${widget.couponCode}', '− ${formatKES(t.coupon.toStringAsFixed(0))}',
-                    valueColor: AppColors.goldDeep),
+              KeyValueRow('Subtotal', formatKES(totals.subtotal.toStringAsFixed(0))),
+              KeyValueRow('Delivery', totals.shipping == 0 ? 'Complimentary' : formatKES(totals.shipping.toStringAsFixed(0))),
+              if (totals.member > 0) KeyValueRow('Member discount', '− ${formatKES(totals.member.toStringAsFixed(0))}'),
+              if (totals.coupon > 0) KeyValueRow('Promo ${widget.couponCode}', '− ${formatKES(totals.coupon.toStringAsFixed(0))}'),
               const Divider(height: 24),
               Row(children: [
-                Expanded(child: Text('TOTAL', style: AppType.headlineMd(AppColors.ink).copyWith(fontSize: 19))),
-                Text(formatKES(t.total.toStringAsFixed(0)),
-                    style: AppType.headlineLg(AppColors.ink).copyWith(fontSize: 26)),
+                Expanded(child: Text('TOTAL', style: AppType.headlineMd(AppColors.ink))),
+                Text(formatKES(totals.total.toStringAsFixed(0)), style: AppText.price(19)),
               ]),
             ]),
           ),
-          if (!_mpesaEnabled && !_cardEnabled && !_codEnabled)
-            Padding(
-              padding: const EdgeInsets.only(top: 14),
-              child: Text('Checkout is temporarily unavailable. Please contact support.', style: AppType.bodySm(AppColors.error)),
+        ]);
+        break;
+      default:
+        content = Column(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          const SizedBox(height: 48),
+          const Icon(Icons.check_circle_outline, size: 54, color: AppColors.ink),
+          const SizedBox(height: 18),
+          _stepTitle('Step 6 / 6', 'Thank You', 'Your order has been submitted to LarkTribe.'),
+          if (orderNumber.isNotEmpty) Text('Order #${orderNumber}', style: AppType.headlineMd(AppColors.ink)),
+          const SizedBox(height: 8),
+          Text('Total ${formatKES(orderTotal)}', style: AppText.price(17)),
+          const SizedBox(height: 14),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Text(
+              _payment == 'cod'
+                  ? 'Your order is placed. Pay the courier when it arrives.'
+                  : 'If you chose M-Pesa, confirm the prompt on your phone. Payment status will update when Safaricom confirms it.',
+              textAlign: TextAlign.center,
+              style: AppType.bodyMd(AppColors.inkSoft),
             ),
-          if (_error != null)
+          ),
+          const SizedBox(height: 26),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(children: [
+              if (orderNumber.isNotEmpty)
+                InkButton('Track Order', trailingIcon: Icons.arrow_forward, onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => OrderDetailScreen(orderNumber: orderNumber)),
+                )),
+              const SizedBox(height: 10),
+              InkButton('Continue Shopping', variant: InkVariant.outline, onPressed: _finishCheckout),
+            ]),
+          ),
+        ]);
+    }
+
+    return Scaffold(
+      backgroundColor: AppColors.white,
+      appBar: const AtelierAppBar(title: 'Checkout'),
+      body: ListView(
+        padding: const EdgeInsets.only(bottom: 28),
+        children: [
+          _progressHeader(),
+          content,
+          if (_error != null && _currentStep != 5)
             Padding(
-              padding: const EdgeInsets.only(top: 14),
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
               child: Text(_error!, style: AppType.bodySm(AppColors.error)),
             ),
-          const SizedBox(height: 18),
-          InkButton('Place order', icon: Icons.lock_outline, loading: _placing, onPressed: (!_mpesaEnabled && !_cardEnabled && !_codEnabled) ? null : _place),
-          const SizedBox(height: 10),
-          Text('Final totals are confirmed by the store when your order is placed.',
-              textAlign: TextAlign.center, style: AppType.bodySm(AppColors.subtext)),
+          if (_currentStep < 5)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
+              child: Row(children: [
+                if (_currentStep > 0)
+                  Expanded(
+                    child: InkButton('Back', variant: InkVariant.outline, onPressed: () => setState(() => _currentStep--)),
+                  ),
+                if (_currentStep > 0) const SizedBox(width: 10),
+                Expanded(
+                  child: InkButton(
+                    _currentStep == 4 ? 'Place Order' : 'Continue',
+                    trailingIcon: Icons.arrow_forward,
+                    loading: _placing,
+                    onPressed: _currentStep == 3 && !_mpesaEnabled && !_cardEnabled && !_codEnabled ? null : _continueCheckout,
+                  ),
+                ),
+              ]),
+            ),
         ],
       ),
     );
