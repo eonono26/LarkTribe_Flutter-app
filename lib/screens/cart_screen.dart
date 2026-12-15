@@ -5,6 +5,7 @@ import '../services/api_service.dart';
 import '../services/cart_provider.dart';
 import '../services/wishlist_provider.dart';
 import '../theme/app_theme.dart';
+import '../theme/stitch_assets.dart';
 import '../widgets/auth_gate.dart';
 import '../widgets/common.dart';
 import '../widgets/product_card.dart';
@@ -86,42 +87,26 @@ class _CartScreenState extends State<CartScreen> {
         margin: const EdgeInsets.fromLTRB(AppSpacing.pageGutter, 0, AppSpacing.pageGutter, 12),
         padding: padding ?? const EdgeInsets.all(16),
         decoration: BoxDecoration(
-            color: color ?? Colors.white, borderRadius: BorderRadius.circular(AppRadii.sm)),
+            color: color ?? Colors.white,
+            border: Border.all(color: AppColors.line),
+            borderRadius: BorderRadius.zero),
         child: child,
       );
 
   Widget _freeDelivery(double subtotal) {
-    final unlocked = subtotal > StoreRules.freeDeliveryThreshold;
-    final remaining = StoreRules.freeDeliveryThreshold - subtotal;
-    final progress = (subtotal / StoreRules.freeDeliveryThreshold).clamp(0.0, 1.0);
+    final complimentary = subtotal >= StoreRules.freeDeliveryThreshold;
     return _panel(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          const Icon(Icons.local_shipping_outlined, size: 18),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(unlocked ? 'FREE DELIVERY' : 'DELIVERY',
-                style: AppType.labelCaps(AppColors.ink).copyWith(fontSize: 10.5)),
-          ),
-          Text(unlocked ? 'UNLOCKED' : 'KSH ${formatNumber(StoreRules.deliveryFee)}',
-              style: AppType.labelBadge(AppColors.goldDeep)),
-        ]),
-        const SizedBox(height: 12),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(2),
-          child: LinearProgressIndicator(
-            value: progress,
-            minHeight: 3,
-            backgroundColor: AppColors.surface,
-            color: AppColors.ink,
-          ),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+      child: Row(children: [
+        const Icon(Icons.local_shipping_outlined, size: 18),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text('Nairobi Express Delivery',
+              style: AppType.bodyMd(AppColors.ink).copyWith(fontWeight: FontWeight.w500)),
         ),
-        const SizedBox(height: 10),
         Text(
-          unlocked
-              ? 'Your order qualifies for free delivery.'
-              : 'Add ${formatKES(remaining.toStringAsFixed(0))} more for free delivery.',
-          style: AppType.bodySm(AppColors.inkSoft),
+          complimentary ? 'Complimentary' : formatKES(StoreRules.deliveryFee.toStringAsFixed(0)),
+          style: AppType.labelBadge(AppColors.inkSoft),
         ),
       ]),
     );
@@ -139,7 +124,7 @@ class _CartScreenState extends State<CartScreen> {
               width: 84,
               height: 108,
               child: Stack(fit: StackFit.expand, children: [
-                NetImage(item.displayImage),
+                NetImage(item.displayImage, fallbackUrl: StitchAssets.productPlaceholder(item.product.name)),
                 if ((item.product.categoryName ?? '').isNotEmpty)
                   Positioned(
                     left: 0,
@@ -216,7 +201,7 @@ class _CartScreenState extends State<CartScreen> {
                 child: Row(children: [
                   const Icon(Icons.favorite_border, size: 16),
                   const SizedBox(width: 6),
-                  Text('MOVE TO LOOKBOOK',
+                  Text('SAVE FOR LATER',
                       style: AppType.labelBadge(AppColors.ink).copyWith(fontSize: 9.5, letterSpacing: 1.2)),
                 ]),
               ),
@@ -281,19 +266,7 @@ class _CartScreenState extends State<CartScreen> {
     );
   }
 
-  Widget _paymentStrip() => Padding(
-        padding: const EdgeInsets.fromLTRB(AppSpacing.pageGutter, 4, AppSpacing.pageGutter, 16),
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(children: [
-            for (final t in const ['M-PESA', 'VISA', 'MASTERCARD', 'CASH ON DELIVERY'])
-              Padding(
-                padding: const EdgeInsets.only(right: 28),
-                child: Text(t, style: AppType.labelBadge(AppColors.inkSoft).copyWith(letterSpacing: 1.6)),
-              ),
-          ]),
-        ),
-      );
+  Widget _paymentStrip() => const SizedBox.shrink();
 
   Widget _summary(CartTotals t, bool member) {
     Widget row(String l, String v, {Color? color, bool strike = false}) => Padding(
@@ -314,13 +287,13 @@ class _CartScreenState extends State<CartScreen> {
           padding: const EdgeInsets.fromLTRB(AppSpacing.pageGutter, 16, AppSpacing.pageGutter, 8),
           child: Column(children: [
             Row(children: [
-              Expanded(child: Text('SUMMARY OF ORDER', style: AppType.labelBadge(AppColors.ink))),
+              Expanded(child: Text('ORDER SUMMARY', style: AppType.labelBadge(AppColors.ink))),
               Text('KES', style: AppType.labelBadge(AppColors.inkSoft)),
             ]),
             const SizedBox(height: 10),
             row('Subtotal', formatKES(t.subtotal.toStringAsFixed(0))),
-            row('Delivery',
-                t.shipping == 0 ? 'FREE' : formatKES(t.shipping.toStringAsFixed(0)),
+            row('Nairobi Express Delivery',
+                t.shipping == 0 ? 'Complimentary' : formatKES(t.shipping.toStringAsFixed(0)),
                 color: t.shipping == 0 ? AppColors.goldDeep : null),
             if (member && t.member > 0)
               row('Member discount (5%)', '− ${formatKES(t.member.toStringAsFixed(0))}', color: AppColors.goldDeep),
@@ -337,7 +310,7 @@ class _CartScreenState extends State<CartScreen> {
           ),
           child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
             Expanded(
-              child: Text('GRAND TOTAL', style: AppType.headlineMd(AppColors.ink).copyWith(fontSize: 19)),
+              child: Text('ESTIMATED TOTAL', style: AppType.headlineMd(AppColors.ink).copyWith(fontSize: 16)),
             ),
             Text(formatKES(t.total.toStringAsFixed(0)),
                 style: AppType.headlineLg(AppColors.ink).copyWith(fontSize: 26)),
@@ -367,7 +340,7 @@ class _CartScreenState extends State<CartScreen> {
                   ? LarkEmptyState(
                       icon: Icons.shopping_bag_outlined,
                       title: 'Your bag is empty',
-                      message: 'Pieces you add will wait for you here.',
+                      message: 'Explore our latest tailoring, dresses, and leather accessories.',
                       actionLabel: 'Continue shopping',
                       onAction: () => shellTab.value = 0,
                     )
@@ -381,7 +354,7 @@ class _CartScreenState extends State<CartScreen> {
                             padding: const EdgeInsets.fromLTRB(AppSpacing.pageGutter, 10, AppSpacing.pageGutter, 14),
                             child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                               Expanded(
-                                child: Text('YOUR SHOPPING BAG',
+                                child: Text('Shopping Bag',
                                     style: AppType.headlineLg(AppColors.ink).copyWith(fontSize: 28)),
                               ),
                               Text('${cartProvider.itemCount} ${cartProvider.itemCount == 1 ? 'ITEM' : 'ITEMS'}',
@@ -390,27 +363,7 @@ class _CartScreenState extends State<CartScreen> {
                           ),
                           _freeDelivery(subtotal),
                           for (final item in items) _itemCard(item),
-                          if (!member)
-                            _panel(
-                              color: AppColors.goldTint,
-                              child: Row(children: [
-                                const Icon(Icons.workspace_premium_outlined, size: 20, color: AppColors.goldDeep),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Text('Sign in to save 5% on this order.',
-                                      style: AppType.bodyMd(AppColors.goldDeep)
-                                          .copyWith(fontWeight: FontWeight.w600)),
-                                ),
-                                GestureDetector(
-                                  onTap: () => ensureSignedIn(context),
-                                  child: Text('SIGN IN',
-                                      style: AppType.labelBadge(AppColors.ink)
-                                          .copyWith(decoration: TextDecoration.underline)),
-                                ),
-                              ]),
-                            ),
                           _promo(subtotal),
-                          _paymentStrip(),
                           _summary(totals, member),
                         ],
                       ),
