@@ -47,3 +47,5 @@ jobs:
           else
             echo "No Flutter tests are currently defined."
           fi
+      - name: Build Android debug APK
+        run: flutter build apk --debug --no-pub
