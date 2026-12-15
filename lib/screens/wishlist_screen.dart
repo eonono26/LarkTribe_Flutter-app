@@ -7,7 +7,6 @@ import '../services/wishlist_provider.dart';
 import '../theme/app_theme.dart';
 import '../theme/stitch_assets.dart';
 import '../widgets/auth_gate.dart';
-import '../widgets/chatbot_sheet.dart';
 import '../widgets/common.dart';
 import '../widgets/product_card.dart';
 import 'main_shell.dart';
@@ -22,18 +21,11 @@ class WishlistScreen extends StatefulWidget {
 }
 
 class _WishlistScreenState extends State<WishlistScreen> {
-  String? _dept;
-  String _sort = 'recent'; // recent | price_asc | price_desc
-  bool _select = false;
-  final Set<int> _selected = {}; // product ids
-  List<ProductListItem> _pairings = [];
-  bool _movingAll = false;
 
   @override
   void initState() {
     super.initState();
     shellTab.addListener(_onTab);
-    _loadPairings();
   }
 
   @override
@@ -45,14 +37,7 @@ class _WishlistScreenState extends State<WishlistScreen> {
   void _onTab() {
     if (shellTab.value == 2 && mounted) {
       context.read<WishlistProvider>().refresh();
-      _loadPairings();
     }
-  }
-
-  Future<void> _loadPairings() async {
-    if (!ApiService.instance.isLoggedIn) return;
-    final r = await ApiService.instance.recommendedForYou();
-    if (mounted) setState(() => _pairings = r);
   }
 
   /// Adds straight to the bag when no choice is needed; otherwise opens the
@@ -83,35 +68,7 @@ class _WishlistScreenState extends State<WishlistScreen> {
     }
   }
 
-  Future<void> _moveSelected(List<WishlistItem> all) async {
-    setState(() => _movingAll = true);
-    var added = 0;
-    var needChoice = 0;
-    for (final w in all.where((w) => _selected.contains(w.product.id))) {
-      final ok = await _moveToBag(w.product, quiet: true);
-      if (ok) {
-        added++;
-      } else {
-        needChoice++;
-      }
-    }
-    if (!mounted) return;
-    setState(() {
-      _movingAll = false;
-      _select = false;
-      _selected.clear();
-    });
-    toast(
-      context,
-      added > 0
-          ? 'Added $added to your bag${needChoice > 0 ? ' — $needChoice need a size or colour' : ''}'
-          : 'Those pieces need a size or colour — open them to choose.',
-      actionLabel: added > 0 ? 'VIEW BAG' : null,
-      onAction: () => shellTab.value = 3,
-    );
-  }
-
-  Widget _tile(WishlistItem w, double width) {
+  Widget _tile(WishlistItem w) {
     final product = w.product;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -254,7 +211,7 @@ class _WishlistScreenState extends State<WishlistScreen> {
                                         mainAxisSpacing: 24,
                                         mainAxisExtent: width / .75 + 190,
                                       ),
-                                      itemBuilder: (_, index) => _tile(wish.items[index], width),
+                                      itemBuilder: (_, index) => _tile(wish.items[index]),
                                     );
                                   },
                                 ),
