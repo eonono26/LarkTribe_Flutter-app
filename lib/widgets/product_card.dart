@@ -63,7 +63,15 @@ class NetImage extends StatelessWidget {
       placeholder: (_, __) => Container(
         color: AppColors.surfaceLow,
       ),
-      errorWidget: (_, __, ___) => const ImageFallback(),
+      errorWidget: (_, __, ___) => fallbackUrl == null || fallbackUrl!.isEmpty
+          ? const ImageFallback()
+          : Image.network(
+              mediaUrl(fallbackUrl),
+              width: double.infinity,
+              height: double.infinity,
+              fit: fit,
+              errorBuilder: (_, __, ___) => const ImageFallback(),
+            ),
     );
   }
 }
