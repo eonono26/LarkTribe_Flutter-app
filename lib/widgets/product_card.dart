@@ -37,16 +37,18 @@ String mediaUrl(String? path) =>
 class NetImage extends StatelessWidget {
   final String? url;
   final BoxFit fit;
+  final String? fallbackUrl;
 
   const NetImage(
     this.url, {
     super.key,
     this.fit = BoxFit.cover,
+    this.fallbackUrl,
   });
 
   @override
   Widget build(BuildContext context) {
-    final u = mediaUrl(url);
+    final u = mediaUrl((url == null || url.isEmpty) ? fallbackUrl : url);
 
     if (u.isEmpty) {
       return const ImageFallback();
@@ -78,12 +80,14 @@ class ProductCard extends StatelessWidget {
 
   /// Optional bottom-left image label.
   final String? imageBadge;
+  final String? placeholderImage;
 
   const ProductCard({
     super.key,
     required this.product,
     this.compact = false,
     this.imageBadge,
+    this.placeholderImage,
   });
 
 
@@ -114,7 +118,7 @@ class ProductCard extends StatelessWidget {
               SizedBox(
                 height: 260,
                 width: double.infinity,
-                child: NetImage(product.imageUrl, fit: BoxFit.contain),
+                child: NetImage(product.imageUrl, fit: BoxFit.contain, fallbackUrl: placeholderImage),
               ),
               const SizedBox(height: 16),
               Text(
@@ -194,7 +198,7 @@ class ProductCard extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                NetImage(product.imageUrl, fit: BoxFit.cover),
+                NetImage(product.imageUrl, fit: BoxFit.cover, fallbackUrl: placeholderImage),
 
                 Positioned(
                   top: 8,
@@ -270,11 +274,7 @@ class ProductCard extends StatelessWidget {
             product.name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppType
-                .headlineSm(AppColors.ink)
-                .copyWith(
-                  fontSize: compact ? 15.5 : 17,
-                ),
+            style: AppType.bodyMd(AppColors.ink).copyWith(fontSize: compact ? 12 : 13),
           ),
 
           const SizedBox(height: 4),
@@ -299,79 +299,22 @@ class _ProductMetaRow extends StatelessWidget {
   final ProductListItem product;
   final bool compact;
 
-  const _ProductMetaRow({
-    required this.product,
-    required this.compact,
-  });
+  const _ProductMetaRow({required this.product, required this.compact});
 
   @override
   Widget build(BuildContext context) {
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        /// PRICE SECTION
-        Expanded(
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(
-                child: Text(
-                  formatKES(product.price),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppText.price(
-                    compact ? 13 : 14,
-                  ),
-                ),
-              ),
-
-              if (product.onSale &&
-                  product.compareAtPrice != null) ...[
-                const SizedBox(width: 5),
-
-                Flexible(
-                  child: Text(
-                    formatKES(product.compareAtPrice!),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppText
-                        .price(
-                          11.5,
-                          color: AppColors.subtext,
-                        )
-                        .copyWith(
-                          decoration:
-                              TextDecoration.lineThrough,
-                        ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-
-        const SizedBox(width: 6),
-
-        /// COLOURS / CATEGORY
-        if (product.colors.isNotEmpty)
-          Flexible(
-            flex: 0,
-            child: _ColorDots(
-              colors: product.colors,
-            ),
-          )
-        else if ((product.categoryName ?? '').isNotEmpty)
-          Flexible(
-            child: Text(
-              product.categoryName!,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.right,
-              style: AppType.bodySm(
-                AppColors.inkSoft,
-              ),
+        Text(formatKES(product.price), style: AppText.price(compact ? 12 : 13)),
+        if (product.onSale && product.compareAtPrice != null) ...[
+          const SizedBox(width: 7),
+          Text(
+            formatKES(product.compareAtPrice!),
+            style: AppText.price(11, color: AppColors.subtext).copyWith(
+              decoration: TextDecoration.lineThrough,
             ),
           ),
+        ],
       ],
     );
   }
