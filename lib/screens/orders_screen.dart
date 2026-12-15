@@ -5,7 +5,6 @@ import '../services/api_service.dart';
 import '../services/cart_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/auth_gate.dart';
-import '../widgets/chatbot_sheet.dart';
 import '../widgets/common.dart';
 import '../widgets/form_bits.dart';
 import '../widgets/order_bits.dart';
@@ -238,13 +237,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
     final signedIn = ApiService.instance.isLoggedIn;
     final active = _orders.where((o) => o.isActive).toList();
     final delivered = _orders.where((o) => o.isDelivered).toList();
-    final shown = _filter == 0 ? _orders : (_filter == 1 ? active : delivered);
-    final shownActive = shown.where((o) => o.isActive).toList();
-    final shownArchive = shown.where((o) => !o.isActive).toList();
+    final shownActive = _filter == 0 ? active : <OrderSummary>[];
+    final shownArchive = _filter == 1 ? delivered : <OrderSummary>[];
 
     return Scaffold(
       backgroundColor: AppColors.paper,
-      appBar: const AtelierAppBar(title: 'Order history'),
+      appBar: const AtelierAppBar(title: 'Orders'),
       body: !signedIn
           ? LarkEmptyState(
               icon: Icons.receipt_long_outlined,
@@ -287,7 +285,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                               ),
                               Padding(
                                 padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
-                                child: Text('Your Orders & Deliveries', style: AppType.headlineLgMobile(AppColors.ink)),
+                                child: Text('Orders', style: AppType.headlineLgMobile(AppColors.ink)),
                               ),
                               SizedBox(
                                 height: 42,
@@ -295,11 +293,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                   scrollDirection: Axis.horizontal,
                                   padding: const EdgeInsets.symmetric(horizontal: 16),
                                   children: [
-                                    PillChip('All (${_orders.length})', selected: _filter == 0, onTap: () => setState(() => _filter = 0)),
+                                    PillChip('Tracking', selected: _filter == 0, onTap: () => setState(() => _filter = 0)),
                                     const SizedBox(width: 8),
-                                    PillChip('In progress (${active.length})', selected: _filter == 1, onTap: () => setState(() => _filter = 1)),
-                                    const SizedBox(width: 8),
-                                    PillChip('Delivered (${delivered.length})', selected: _filter == 2, onTap: () => setState(() => _filter = 2)),
+                                    PillChip('History', selected: _filter == 1, onTap: () => setState(() => _filter = 1)),
                                   ],
                                 ),
                               ),
@@ -311,33 +307,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                 const SizedBox(height: 14),
                                 for (final o in shownArchive) _archiveCard(o),
                               ],
-                              if (shown.isEmpty)
+                              if (shownActive.isEmpty && shownArchive.isEmpty)
                                 Padding(
                                   padding: const EdgeInsets.all(32),
                                   child: Center(child: Text('Nothing in this view.', style: AppType.bodyMd(AppColors.subtext))),
                                 ),
-                              Padding(
-                                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                                child: Container(
-                                  color: Colors.white,
-                                  padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
-                                  child: Row(children: [
-                                    const Icon(Icons.support_agent, size: 24),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                        Text('ORDER ENQUIRIES',
-                                            style: AppType.labelBadge(AppColors.goldDeep).copyWith(fontSize: 9)),
-                                        Text('Questions about an order?', style: AppType.bodyMd(AppColors.ink)),
-                                      ]),
-                                    ),
-                                    SizedBox(
-                                      width: 92,
-                                      child: InkButton('Speak', height: 42, onPressed: () => showChatbotSheet(context)),
-                                    ),
-                                  ]),
-                                ),
-                              ),
+
                             ],
                           ),
                         ),
