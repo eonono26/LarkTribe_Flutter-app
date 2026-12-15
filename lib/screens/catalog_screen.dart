@@ -116,6 +116,14 @@ class _CatalogScreenState extends State<CatalogScreen> {
       return null;
     }
 
+    String categoryImageFor(String needle, String fallback) =>
+        categoryFor(needle)?.primaryImageUrl ?? fallback;
+
+    String categoryCountFor(String needle) {
+      final count = categoryFor(needle)?.productCount ?? 0;
+      return count > 0 ? '$count items' : '';
+    }
+
     void openCategory(String title, String needle, String fallbackSlug, {String? department}) {
       final category = categoryFor(needle);
       _go(ProductListScreen(
@@ -293,14 +301,14 @@ class _CatalogScreenState extends State<CatalogScreen> {
                                 padding: EdgeInsets.zero,
                                 children: [
                                   categoryTile('New Arrivals', 'New season', arrivals, () => _go(const ProductListScreen(title: 'New Arrivals', ordering: '-created_at'))),
-                                  categoryTile('Clothing & Outerwear', '', clothing, () => openCategory('Clothing & Outerwear', 'clothing', 'clothing')),
-                                  categoryTile('Shoes', '', shoes, () => openCategory('Shoes', 'shoe', 'shoes')),
-                                  categoryTile('Bags', '', bags, () => openCategory('Bags', 'bag', 'bags')),
-                                  categoryTile('Accessories', '', accessories, () => openCategory('Accessories', 'accessor', 'accessories')),
+                                  categoryTile('Clothing & Outerwear', categoryCountFor('clothing'), categoryImageFor('clothing', clothing), () => openCategory('Clothing & Outerwear', 'clothing', 'clothing')),
+                                  categoryTile('Shoes', categoryCountFor('shoe'), categoryImageFor('shoe', shoes), () => openCategory('Shoes', 'shoe', 'shoes')),
+                                  categoryTile('Bags', categoryCountFor('bag'), categoryImageFor('bag', bags), () => openCategory('Bags', 'bag', 'bags')),
+                                  categoryTile('Accessories', categoryCountFor('accessor'), categoryImageFor('accessor', accessories), () => openCategory('Accessories', 'accessor', 'accessories')),
                                   categoryTile('Seasonal Sale', 'Selected pieces', mensOuterwear, () => _go(const ProductListScreen(title: 'Seasonal Sale', onSale: true))),
-                                  categoryTile('Jackets & Tailoring', '', mensOuterwear, () => openCategory('Jackets & Tailoring', 'jacket', 'outerwear')),
-                                  categoryTile('Shirts & Knitwear', '', mensShirts, () => openCategory('Shirts & Knitwear', 'shirt', 'shirts')),
-                                  categoryTile('Footwear', '', shoes, () => openCategory('Footwear', 'footwear', 'footwear', department: 'men')),
+                                  categoryTile('Jackets & Tailoring', categoryCountFor('jacket'), categoryImageFor('jacket', mensOuterwear), () => openCategory('Jackets & Tailoring', 'jacket', 'outerwear')),
+                                  categoryTile('Shirts & Knitwear', categoryCountFor('shirt'), categoryImageFor('shirt', mensShirts), () => openCategory('Shirts & Knitwear', 'shirt', 'shirts')),
+                                  categoryTile('Footwear', categoryCountFor('footwear'), categoryImageFor('footwear', shoes), () => openCategory('Footwear', 'footwear', 'footwear', department: 'men')),
                                 ],
                               ),
                             ]),
