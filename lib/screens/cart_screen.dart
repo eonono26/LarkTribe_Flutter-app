@@ -266,8 +266,6 @@ class _CartScreenState extends State<CartScreen> {
     );
   }
 
-  Widget _paymentStrip() => const SizedBox.shrink();
-
   Widget _summary(CartTotals t, bool member) {
     Widget row(String l, String v, {Color? color, bool strike = false}) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 7),
