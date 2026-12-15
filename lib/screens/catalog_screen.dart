@@ -39,6 +39,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
   bool _failed = false;
   List<Department> _departments = [];
   List<Category> _categories = [];
+  List<ProductListItem> _newArrivals = [];
 
   @override
   void initState() {
@@ -58,12 +59,14 @@ class _CatalogScreenState extends State<CatalogScreen> {
       final r = await Future.wait<List<dynamic>>([
         api.departments(),
         api.categories(),
+        api.newArrivals().catchError((_) => <ProductListItem>[]),
       ]);
       if (!mounted) return;
       setState(() {
         _departments = r[0].cast<Department>()
           ..sort((a, b) => _departmentOrder(a).compareTo(_departmentOrder(b)));
         _categories = r[1].cast<Category>();
+        _newArrivals = r[2].cast<ProductListItem>();
         _loading = false;
         _failed = false;
       });
@@ -138,14 +141,14 @@ class _CatalogScreenState extends State<CatalogScreen> {
         ? women.first.primaryImageUrl!
         : featured;
 
-    Widget categoryTile(String title, String count, String image, VoidCallback onTap) {
+    Widget categoryTile(String title, String count, String image, VoidCallback onTap, {String? fallback}) {
       return GestureDetector(
         onTap: onTap,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           AspectRatio(
             aspectRatio: 1.02,
             child: Stack(fit: StackFit.expand, children: [
-              NetImage(image, fit: BoxFit.cover, fallbackUrl: image),
+              NetImage(image, fit: BoxFit.cover, fallbackUrl: fallback ?? image),
               Positioned(
                 right: 8,
                 bottom: 8,
@@ -300,7 +303,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                                 childAspectRatio: .78,
                                 padding: EdgeInsets.zero,
                                 children: [
-                                  categoryTile('New Arrivals', 'New season', arrivals, () => _go(const ProductListScreen(title: 'New Arrivals', ordering: '-created_at'))),
+                                  categoryTile('New Arrivals', 'New season', _newArrivals.isNotEmpty ? _newArrivals.first.imageUrl ?? arrivals : arrivals, () => _go(const ProductListScreen(title: 'New Arrivals', ordering: '-created_at')), fallback: arrivals),
                                   categoryTile('Clothing & Outerwear', categoryCountFor('clothing'), categoryImageFor('clothing', clothing), () => openCategory('Clothing & Outerwear', 'clothing', 'clothing')),
                                   categoryTile('Shoes', categoryCountFor('shoe'), categoryImageFor('shoe', shoes), () => openCategory('Shoes', 'shoe', 'shoes')),
                                   categoryTile('Bags', categoryCountFor('bag'), categoryImageFor('bag', bags), () => openCategory('Bags', 'bag', 'bags')),
