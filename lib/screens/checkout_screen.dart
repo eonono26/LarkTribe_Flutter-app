@@ -12,8 +12,7 @@ import '../widgets/product_card.dart';
 import 'main_shell.dart';
 import 'order_detail_screen.dart';
 
-/// Secure checkout — same fields and totals as the storefront, styled to
-/// match the bag. Pops `true` after an order is placed.
+/// Six-step checkout flow aligned with the Stitch payment and review screens.
 class CheckoutScreen extends StatefulWidget {
   final String couponCode;
   final double couponDiscount;
@@ -213,8 +212,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   }
 
   void _finishCheckout() {
-    Navigator.popUntil(context, (route) => route.isFirst);
     shellTab.value = 1;
+    Navigator.pop(context, true);
   }
 
   Future<void> _continueCheckout() async {
