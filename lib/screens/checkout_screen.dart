@@ -173,7 +173,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       setState(() => _error = 'Please complete your delivery details.');
       return;
     }
-    if (_payment.isEmpty) {
+    final paymentEnabled = _payment == 'mpesa' ? _mpesaEnabled : _payment == 'card' ? _cardEnabled : _payment == 'cod' && _codEnabled;
+    if (!paymentEnabled) {
       setState(() => _error = 'Choose an available payment method.');
       return;
     }
@@ -219,7 +220,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   void _finishCheckout() {
     Navigator.popUntil(context, (route) => route.isFirst);
-    shellTab.value = ApiService.instance.isLoggedIn ? 4 : 0;
+    shellTab.value = 1;
   }
 
   Future<void> _continueCheckout() async {
@@ -247,7 +248,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         setState(() => _currentStep = 3);
         break;
       case 3:
-        if (_payment.isEmpty) {
+        final paymentEnabled = _payment == 'mpesa' ? _mpesaEnabled : _payment == 'card' ? _cardEnabled : _payment == 'cod' && _codEnabled;
+        if (!paymentEnabled) {
           setState(() => _error = 'Choose an available payment method.');
           return;
         }
