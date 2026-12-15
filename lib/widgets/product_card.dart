@@ -33,6 +33,8 @@ String formatNumber(num n) {
 String mediaUrl(String? path) =>
     ApiService.instance.absoluteMediaUrl(path);
 
+const String _stitchDefaultProductPlaceholder = 'https://lh3.googleusercontent.com/aida/ALJJyrAvdsF5DFOC-H4KBxDT1SL2CIHSoj8TsKv2rzycf43Q25EQOg6F633_llyaL9r0sDemo2Za';
+
 /// Cover image with the shared placeholder + fade.
 class NetImage extends StatelessWidget {
   final String? url;
@@ -99,6 +101,8 @@ class ProductCard extends StatelessWidget {
   });
 
 
+  String get _fallbackImage => placeholderImage ?? _stitchDefaultProductPlaceholder;
+
   void _openQuickView(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
@@ -126,7 +130,7 @@ class ProductCard extends StatelessWidget {
               SizedBox(
                 height: 260,
                 width: double.infinity,
-                child: NetImage(product.imageUrl, fit: BoxFit.contain, fallbackUrl: placeholderImage),
+                child: NetImage(product.imageUrl, fit: BoxFit.contain, fallbackUrl: _fallbackImage),
               ),
               const SizedBox(height: 16),
               Text(
@@ -206,7 +210,7 @@ class ProductCard extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                NetImage(product.imageUrl, fit: BoxFit.cover, fallbackUrl: placeholderImage),
+                NetImage(product.imageUrl, fit: BoxFit.cover, fallbackUrl: _fallbackImage),
 
                 Positioned(
                   top: 8,
