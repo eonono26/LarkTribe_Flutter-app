@@ -192,57 +192,6 @@ class _WishlistScreenState extends State<WishlistScreen> {
     final wish = context.watch<WishlistProvider>();
     final signedIn = ApiService.instance.isLoggedIn;
 
-    var items = [...wish.items];
-    final depts = <String, String>{};
-    for (final w in items) {
-      final slug = w.product.departmentSlug;
-      if (slug != null && slug.isNotEmpty) depts[slug] = w.product.departmentName ?? slug;
-    }
-    if (_dept != null) items = items.where((w) => w.product.departmentSlug == _dept).toList();
-    double price(WishlistItem w) => double.tryParse(w.product.price) ?? 0;
-    if (_sort == 'price_asc') {
-      items.sort((a, b) => price(a).compareTo(price(b)));
-    } else if (_sort == 'price_desc') {
-      items.sort((a, b) => price(b).compareTo(price(a)));
-    }
-
-    return Scaffold(
-      backgroundColor: AppColors.paper,
-      body: Column(children: [
-        const AtelierTopBar(line: false),
-        Expanded(
-          child: !signedIn
-              ? LarkEmptyState(
-                  icon: Icons.favorite_border,
-                  title: 'Your lookbook is waiting',
-                  message: 'Sign in to save pieces you love and find them on every device.',
-                  actionLabel: 'Sign in',
-                  onAction: () async {
-                    if (await ensureSignedIn(context) && mounted) {
-                      await refreshSessionData(context);
-                      _loadPairings();
-                    }
-                  },
-                )
-              : !wish.loaded
-                  ? const LarkLoading()
-                  : wish.items.isEmpty
-                      ? LarkEmptyState(
-                          icon: Icons.favorite_border,
-                          title: 'Nothing saved yet',
-                          message: 'Tap the heart on any piece to keep it here.',
-                          actionLabel: 'Discover pieces',
-                          onAction: () => shellTab.value = 0,
-                        )
-                      : RefreshIndicator(
-                          color: AppColors.ink,
-                          onRefresh: wish.refresh,
-                          child: ListView(
-                            padding: const EdgeIn  @override
-  Widget build(BuildContext context) {
-    final wish = context.watch<WishlistProvider>();
-    final signedIn = ApiService.instance.isLoggedIn;
-
     return Scaffold(
       backgroundColor: AppColors.white,
       body: Column(
@@ -286,10 +235,7 @@ class _WishlistScreenState extends State<WishlistScreen> {
                                         style: AppType.headlineLg(AppColors.ink).copyWith(fontSize: 28),
                                       ),
                                     ),
-                                    Text(
-                                      '(${wish.count})',
-                                      style: AppType.bodySm(AppColors.inkSoft),
-                                    ),
+                                    Text('(${wish.count})', style: AppType.bodySm(AppColors.inkSoft)),
                                   ],
                                 ),
                                 const SizedBox(height: 20),
