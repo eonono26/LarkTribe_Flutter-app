@@ -376,20 +376,9 @@ class _CartScreenState extends State<CartScreen> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(AppSpacing.pageGutter, 12, AppSpacing.pageGutter, 12),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Row(children: [
-                  const Icon(Icons.verified_user_outlined, size: 16),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text('SECURE CHECKOUT',
-                        style: AppType.labelBadge(AppColors.ink).copyWith(fontSize: 9.5)),
-                  ),
-                  Text('TOTAL ', style: AppType.labelBadge(AppColors.inkSoft)),
-                  Text(formatKES(totals.total.toStringAsFixed(0)), style: AppText.price(15)),
-                ]),
-                const SizedBox(height: 10),
                 InkButton(
-                  'Proceed to secure checkout',
-                  icon: Icons.lock_outline,
+                  'Proceed to Checkout — ${formatKES(totals.total.toStringAsFixed(0))}',
+                  trailingIcon: Icons.arrow_forward,
                   onPressed: () async {
                     final done = await Navigator.push<bool>(
                       context,
