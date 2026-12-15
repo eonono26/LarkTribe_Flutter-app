@@ -225,7 +225,7 @@ class _HomeScreenState extends State<HomeScreen> {
       backgroundColor: AppColors.white,
       body: Column(
         children: [
-          const AtelierTopBar(line: false, showAnnouncement: false, showAvatar: false),
+          const AtelierTopBar(line: false),
           Expanded(
             child: _loading
                 ? const HomeSkeleton()
