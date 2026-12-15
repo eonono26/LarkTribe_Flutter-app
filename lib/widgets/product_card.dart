@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:provider/provider.dart';
 
 import '../models/models.dart';
 import '../theme/app_theme.dart';
 import '../services/api_service.dart';
+import '../services/cart_provider.dart';
 import '../screens/product_detail_screen.dart';
 import 'color_swatch.dart';
 import 'common.dart';
 import 'wishlist_button.dart';
-import 'product_3d_preview.dart';
 
 String formatKES(String amount) {
   final n = double.tryParse(amount) ?? 0;
@@ -85,53 +86,13 @@ class ProductCard extends StatelessWidget {
     this.imageBadge,
   });
 
-  ({String text, TagTone tone})? get _badge {
-    if (!product.inStock) {
-      return (
-        text: 'Sold out',
-        tone: TagTone.grey,
-      );
-    }
-
-    if (product.lowStock) {
-      return (
-        text: 'Low stock: ${product.stock} left',
-        tone: TagTone.red,
-      );
-    }
-
-    if (product.onSale && product.discountPercent > 0) {
-      return (
-        text: '-${product.discountPercent}%',
-        tone: TagTone.gold,
-      );
-    }
-
-    if (product.isNew) {
-      return (
-        text: 'New drop',
-        tone: TagTone.ink,
-      );
-    }
-
-    if (product.isFeatured) {
-      return (
-        text: 'Featured',
-        tone: TagTone.white,
-      );
-    }
-
-    return null;
-  }
 
   void _openQuickView(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-      ),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
       builder: (sheetContext) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
@@ -153,11 +114,7 @@ class ProductCard extends StatelessWidget {
               SizedBox(
                 height: 260,
                 width: double.infinity,
-                child: Product3DPreview(
-                  product: product,
-                  toggleTop: 48,
-                  fallback: NetImage(product.imageUrl, fit: BoxFit.contain),
-                ),
+                child: NetImage(product.imageUrl, fit: BoxFit.contain),
               ),
               const SizedBox(height: 16),
               Text(
@@ -191,10 +148,31 @@ class ProductCard extends StatelessWidget {
     );
   }
 
+  Future<void> _addToBag(BuildContext context) async {
+    if (!product.inStock) return;
+    // The shopper must choose a colour/size before the item can be added.
+    if (product.needsSize || product.colors.isNotEmpty) {
+      Navigator.push(context, MaterialPageRoute(
+        builder: (_) => ProductDetailScreen(slug: product.slug),
+      ));
+      return;
+    }
+    try {
+      await context.read<CartProvider>().addItem(product.id);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Added to your bag'), duration: Duration(seconds: 2)),
+      );
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.toString()), duration: const Duration(seconds: 3)),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final badge = _badge;
-
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () {
@@ -216,38 +194,7 @@ class ProductCard extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                Transform(
-                  alignment: Alignment.center,
-                  transform: Matrix4.identity()
-                    ..setEntry(3, 2, 0.001)
-                    ..rotateX(0.035)
-                    ..rotateY(-0.04),
-                  child: Product3DPreview(product: product, fallback: NetImage(product.imageUrl, fit: BoxFit.contain)),
-                ),
-
-                if (badge != null)
-                  Positioned(
-                    top: 10,
-                    left: 10,
-                    child: TagBadge(
-                      badge.text,
-                      tone: badge.tone,
-                    ),
-                  ),
-
-                if (product.has3dModel || product.arGenerationStatus == 'queued' || product.arGenerationStatus == 'processing')
-                  Positioned(
-                    left: 10,
-                    bottom: 10,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                      color: Colors.black.withOpacity(.86),
-                      child: Text(
-                        product.has3dModel ? '3D · AR' : '3D PREPARING',
-                        style: AppType.labelBadge(Colors.white).copyWith(fontSize: 8, letterSpacing: 1),
-                      ),
-                    ),
-                  ),
+                NetImage(product.imageUrl, fit: BoxFit.cover),
 
                 Positioned(
                   top: 8,
@@ -260,15 +207,31 @@ class ProductCard extends StatelessWidget {
                 Positioned(
                   bottom: 8,
                   right: 8,
-                  child: Material(
-                    color: AppColors.ink.withOpacity(.92),
-                    shape: const CircleBorder(),
-                    elevation: 4,
-                    child: IconButton(
-                      tooltip: 'Quick view',
-                      icon: const Icon(Icons.visibility_outlined, size: 19, color: Colors.white),
-                      onPressed: () => _openQuickView(context),
-                    ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Material(
+                        color: Colors.white,
+                        child: IconButton(
+                          visualDensity: VisualDensity.compact,
+                          constraints: const BoxConstraints.tightFor(width: 38, height: 38),
+                          tooltip: 'Quick view',
+                          icon: const Icon(Icons.visibility_outlined, size: 18, color: AppColors.ink),
+                          onPressed: () => _openQuickView(context),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Material(
+                        color: Colors.white,
+                        child: IconButton(
+                          visualDensity: VisualDensity.compact,
+                          constraints: const BoxConstraints.tightFor(width: 38, height: 38),
+                          tooltip: 'Add to bag',
+                          icon: const Icon(Icons.shopping_bag_outlined, size: 18, color: AppColors.ink),
+                          onPressed: () => _addToBag(context),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
 
