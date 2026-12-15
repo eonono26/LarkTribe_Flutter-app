@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../models/models.dart';
 import '../theme/app_theme.dart';
+import '../theme/stitch_assets.dart';
 import '../services/api_service.dart';
 import '../services/cart_provider.dart';
 import '../screens/product_detail_screen.dart';
@@ -32,7 +33,6 @@ String formatNumber(num n) {
 String mediaUrl(String? path) =>
     ApiService.instance.absoluteMediaUrl(path);
 
-const String _stitchDefaultProductPlaceholder = 'https://lh3.googleusercontent.com/aida/ALJJyrAvdsF5DFOC-H4KBxDT1SL2CIHSoj8TsKv2rzycf43Q25EQOg6F633_llyaL9r0sDemo2Za';
 
 /// Cover image with the shared placeholder + fade.
 class NetImage extends StatelessWidget {
@@ -101,7 +101,7 @@ class ProductCard extends StatelessWidget {
   });
 
 
-  String get _fallbackImage => placeholderImage ?? _stitchDefaultProductPlaceholder;
+  String get _fallbackImage => placeholderImage ?? StitchAssets.productPlaceholder(product.name);
 
   void _openQuickView(BuildContext context) {
     showModalBottomSheet<void>(
