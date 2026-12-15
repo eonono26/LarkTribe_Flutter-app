@@ -8,7 +8,6 @@ import '../widgets/product_card.dart';
 import 'product_list_screen.dart';
 import 'search_screen.dart';
 import 'cart_screen.dart';
-import 'cart_screen.dart';
 
 String _departmentLabel(Department d) {
   final value = '${d.slug} ${d.name}'.toLowerCase();
@@ -26,21 +25,6 @@ int _departmentOrder(Department d) {
   return index < 0 ? 4 : index;
 }
 
-String _roman(int n) {
-  const map = [
-    [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I'],
-  ];
-  var out = '';
-  var v = n;
-  for (final m in map) {
-    while (v >= (m[0] as int)) {
-      out += m[1] as String;
-      v -= m[0] as int;
-    }
-  }
-  return out;
-}
-
 /// Catalog tab — search plus visual taxonomy (Stitch screen 11).
 class CatalogScreen extends StatefulWidget {
   const CatalogScreen({super.key});
@@ -55,16 +39,11 @@ class _CatalogScreenState extends State<CatalogScreen> {
   bool _failed = false;
   List<Department> _departments = [];
   List<Category> _categories = [];
-  List<AgeGroup> _ageGroups = [];
-  List<String> _recent = [];
 
   @override
   void initState() {
     super.initState();
     _load();
-    RecentSearches.load().then((r) {
-      if (mounted) setState(() => _recent = r);
-    });
   }
 
   @override
@@ -79,14 +58,12 @@ class _CatalogScreenState extends State<CatalogScreen> {
       final r = await Future.wait<List<dynamic>>([
         api.departments(),
         api.categories(),
-        api.ageGroups().catchError((_) => <AgeGroup>[]),
       ]);
       if (!mounted) return;
       setState(() {
         _departments = r[0].cast<Department>()
           ..sort((a, b) => _departmentOrder(a).compareTo(_departmentOrder(b)));
         _categories = r[1].cast<Category>();
-        _ageGroups = r[2].cast<AgeGroup>();
         _loading = false;
         _failed = false;
       });
@@ -103,9 +80,8 @@ class _CatalogScreenState extends State<CatalogScreen> {
   Future<void> _runSearch(String q) async {
     final query = q.trim();
     if (query.isEmpty) return;
-    final updated = await RecentSearches.add(query);
+    await RecentSearches.add(query);
     if (!mounted) return;
-    setState(() => _recent = updated);
     await Navigator.push(
         context, MaterialPageRoute(builder: (_) => SearchScreen(initialQuery: query)));
   }
@@ -119,107 +95,6 @@ class _CatalogScreenState extends State<CatalogScreen> {
           if (trailing != null) trailing,
         ]),
       );
-
-  Widget _quickTile(IconData icon, String top, String bottom, VoidCallback onTap) => Expanded(
-        child: Material(
-          color: AppColors.surfaceLow,
-          borderRadius: BorderRadius.circular(AppRadii.xs),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(AppRadii.xs),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Row(children: [
-                Icon(icon, size: 20, color: AppColors.goldDeep),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(top.toUpperCase(), style: AppType.labelBadge(AppColors.ink).copyWith(fontSize: 10)),
-                    const SizedBox(height: 2),
-                    Text(bottom, style: AppType.bodySm(AppColors.inkSoft), maxLines: 1, overflow: TextOverflow.ellipsis),
-                  ]),
-                ),
-              ]),
-            ),
-          ),
-        ),
-      );
-
-  Widget _chip(String label, VoidCallback onTap) => Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(AppRadii.xs),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadii.xs),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-            child: Text(label, style: AppType.bodyMd(AppColors.ink)),
-          ),
-        ),
-      );
-
-  String _subtitleFor(Department d) {
-    final names = _categories
-        .where((c) => c.department?.slug == d.slug)
-        .take(3)
-        .map((c) => c.name)
-        .toList();
-    return names.isEmpty ? (d.description ?? '') : names.join(', ');
-  }
-
-  Widget _volumeTile(int index, Department d, {required double aspect, bool large = false}) {
-    final title = _departmentLabel(d);
-    return GestureDetector(
-      onTap: () => _go(ProductListScreen(
-          title: title, eyebrow: 'Collections / $title', departmentSlug: d.slug)),
-      child: AspectRatio(
-        aspectRatio: aspect,
-        child: Stack(fit: StackFit.expand, children: [
-          Container(color: AppColors.stone900),
-          if (d.primaryImageUrl != null) NetImage(d.primaryImageUrl),
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0x00000000), Color(0xE6000000)],
-                stops: [.4, 1],
-              ),
-            ),
-          ),
-          Positioned(
-            top: 12,
-            left: 12,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-              color: Colors.white,
-              child: Text('VOL. ${_roman(index + 1)}',
-                  style: AppType.labelBadge(AppColors.ink).copyWith(fontSize: 9.5)),
-            ),
-          ),
-          Positioned(
-            left: 14,
-            right: 14,
-            bottom: 14,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(_subtitleFor(d),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppType.bodySm(Colors.white.withOpacity(.85))),
-              const SizedBox(height: 4),
-              Text(title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppType.headlineMd(Colors.white).copyWith(fontSize: large ? 26 : 20)),
-              const SizedBox(height: 4),
-              Text('${d.productCount} Items',
-                  style: AppType.labelBadge(AppColors.goldOnDark).copyWith(letterSpacing: 1)),
-            ]),
-          ),
-        ]),
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -445,4 +320,5 @@ class _CatalogScreenState extends State<CatalogScreen> {
       ]),
     );
   }
-}}
+}
+}
