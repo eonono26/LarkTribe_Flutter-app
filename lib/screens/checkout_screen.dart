@@ -36,7 +36,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   bool _placing = false;
   bool _cardEnabled = false;
   bool _mpesaEnabled = false;
-  bool _codEnabled = true;
   List<String> _cardProviders = [];
   bool _whatsappUpdates = false;
   Position? _deliveryPosition;
@@ -92,18 +91,15 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       final providers = payments['card_providers'];
       final enabled = providers is List && providers.isNotEmpty;
       final mpesaEnabled = payments['mpesa'] == true;
-      final codEnabled = payments['cod'] == true;
       final providerNames = providers is List ? providers.map((value) => value.toString()).toList() : <String>[];
       if (!mounted) return;
       setState(() {
         _cardEnabled = enabled;
         _mpesaEnabled = mpesaEnabled;
-        _codEnabled = codEnabled;
         _cardProviders = providerNames;
         final available = [
           if (mpesaEnabled) 'mpesa',
           if (enabled) 'card',
-          if (codEnabled) 'cod',
         ];
         if (!available.contains(_payment)) _payment = available.isNotEmpty ? available.first : '';
       });
@@ -111,7 +107,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       if (mounted) setState(() {
         _cardEnabled = false;
         _mpesaEnabled = false;
-        _codEnabled = false;
         _payment = '';
       });
     }
@@ -172,7 +167,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       setState(() => _error = 'Please complete your delivery details.');
       return;
     }
-    final paymentEnabled = _payment == 'mpesa' ? _mpesaEnabled : _payment == 'card' ? _cardEnabled : _payment == 'cod' && _codEnabled;
+    final paymentEnabled = _payment == 'mpesa' ? _mpesaEnabled : _payment == 'card' && _cardEnabled;
     if (!paymentEnabled) {
       setState(() => _error = 'Choose an available payment method.');
       return;
@@ -247,12 +242,68 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         setState(() => _currentStep = 3);
         break;
       case 3:
-        final paymentEnabled = _payment == 'mpesa' ? _mpesaEnabled : _payment == 'card' ? _cardEnabled : _payment == 'cod' && _codEnabled;
-        if (!paymentEnabled) {
-          setState(() => _error = 'Choose an available payment method.');
-          return;
-        }
-        setState(() => _currentStep = 4);
+        content = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _stepTitle('Step 4 / 6', 'Payment', 'Choose how you would like to pay for your order.'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(children: [
+              Row(children: [
+                Expanded(
+                  child: InkButton(
+                    'M-Pesa',
+                    height: 44,
+                    onPressed: _mpesaEnabled ? () => setState(() => _payment = 'mpesa') : null,
+                    variant: _payment == 'mpesa' ? InkVariant.filled : InkVariant.outline,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: InkButton(
+                    'Card',
+                    height: 44,
+                    onPressed: _cardEnabled ? () => setState(() => _payment = 'card') : null,
+                    variant: _payment == 'card' ? InkVariant.filled : InkVariant.outline,
+                  ),
+                ),
+              ]),
+              const SizedBox(height: 14),
+              if (_payment == 'mpesa' && _mpesaEnabled)
+                Panel(
+                  margin: EdgeInsets.zero,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Expanded(child: Text('M-Pesa Express (STK Push)', style: AppType.headlineSm(AppColors.ink))),
+                      Text('SAFARICOM', style: AppType.labelBadge(AppColors.success)),
+                    ]),
+                    const SizedBox(height: 8),
+                    Text('Payment request will be sent to ${_phone.text}. Confirm it on your phone. Your order will only show as paid after Safaricom confirms it.',
+                        style: AppType.bodySm(AppColors.inkSoft)),
+                    const SizedBox(height: 10),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        onPressed: () => setState(() => _currentStep = 0),
+                        child: const Text('Change phone number'),
+                      ),
+                    ),
+                  ]),
+                ),
+              if (_payment == 'card' && _cardEnabled)
+                Panel(
+                  margin: EdgeInsets.zero,
+                  child: Text(
+                    'Secure card checkout via ${_cardProviders.contains("stripe") ? "Stripe" : "Paystack"}. You will be redirected to the payment provider to complete your payment.',
+                    style: AppType.bodySm(AppColors.inkSoft),
+                  ),
+                ),
+            ]),
+          ),
+          if (!_mpesaEnabled && !_cardEnabled)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Text('Checkout is temporarily unavailable. Please contact support.', style: AppType.bodySm(AppColors.error)),
+            ),
+        ]);
         break;
       case 4:
         await _place();
@@ -312,33 +363,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         const SizedBox(height: 6),
         Text(subtitle, style: AppType.bodySm(AppColors.subtext)),
       ]),
-    );
-  }
-
-  Widget _paymentOption(String value, String title, String subtitle, IconData icon, {bool enabled = true}) {
-    final selected = _payment == value;
-    return GestureDetector(
-      onTap: enabled ? () => setState(() => _payment = value) : null,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.ink : Colors.white,
-          borderRadius: BorderRadius.circular(AppRadii.xs),
-        ),
-        child: Opacity(opacity: enabled ? 1 : .42, child: Row(children: [
-          Icon(icon, size: 22, color: selected ? Colors.white : AppColors.ink),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: AppType.bodyMd(selected ? Colors.white : AppColors.ink).copyWith(fontWeight: FontWeight.w600)),
-              Text(subtitle, style: AppType.bodySm(selected ? Colors.white70 : AppColors.inkSoft)),
-            ]),
-          ),
-          Icon(selected ? Icons.radio_button_checked : Icons.radio_button_off,
-              size: 20, color: selected ? AppColors.goldOnDark : AppColors.stone400),
-        ])),
-      ),
     );
   }
 
@@ -549,9 +573,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24),
             child: Text(
-              _payment == 'cod'
-                  ? 'Your order is placed. Pay the courier when it arrives.'
-                  : 'If you chose M-Pesa, confirm the prompt on your phone. Payment status will update when Safaricom confirms it.',
+              _payment == 'card'
+                  ? 'Complete payment in the secure card window. Payment status will update after the provider confirms it.'
+                  : 'Confirm the M-Pesa prompt on your phone. Payment status will update after Safaricom confirms it.',
               textAlign: TextAlign.center,
               style: AppType.bodyMd(AppColors.inkSoft),
             ),
@@ -599,7 +623,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     _currentStep == 4 ? 'Place Order' : 'Continue',
                     trailingIcon: Icons.arrow_forward,
                     loading: _placing,
-                    onPressed: _currentStep == 3 && !_mpesaEnabled && !_cardEnabled && !_codEnabled ? null : _continueCheckout,
+                    onPressed: _currentStep == 3 && !_mpesaEnabled && !_cardEnabled ? null : _continueCheckout,
                   ),
                 ),
               ]),
