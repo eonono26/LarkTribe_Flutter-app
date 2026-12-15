@@ -6,7 +6,6 @@ import '../models/models.dart';
 import '../services/api_service.dart';
 import '../services/cart_provider.dart';
 import '../theme/app_theme.dart';
-import '../widgets/auth_gate.dart';
 import '../widgets/common.dart';
 import '../widgets/form_bits.dart';
 import '../widgets/product_card.dart';
