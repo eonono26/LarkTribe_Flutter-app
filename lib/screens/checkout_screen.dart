@@ -603,9 +603,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       default:
         content = Column(crossAxisAlignment: CrossAxisAlignment.center, children: [
           const SizedBox(height: 48),
-          const Icon(Icons.check_circle_outline, size: 54, color: AppColors.ink),
+          const Icon(Icons.receipt_long_outlined, size: 54, color: AppColors.ink),
           const SizedBox(height: 18),
-          _stepTitle('Step 6 / 6', 'Thank You', 'Your order has been submitted to LarkTribe.'),
+          _stepTitle('Step 6 / 6', 'Order Submitted', 'Your order has been received by LarkTribe.'),
           if (orderNumber.isNotEmpty) Text('Order #${orderNumber}', style: AppType.headlineMd(AppColors.ink)),
           const SizedBox(height: 8),
           Text('Total ${formatKES(orderTotal)}', style: AppText.price(17)),
