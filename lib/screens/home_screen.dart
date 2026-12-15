@@ -4,9 +4,7 @@ import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/product_card.dart';
-import 'main_shell.dart';
 import 'product_list_screen.dart';
-import 'product_detail_screen.dart';
 
 int _productFreshness(ProductListItem product) {
   final date = product.updatedAt ?? product.createdAt;
@@ -38,7 +36,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   List<Campaign> _campaigns = [];
   List<ProductListItem> _newArrivals = [];
-  List<ProductListItem> _onSale = [];
   List<ProductListItem> _topRated = [];
   List<Department> _departments = [];
 
@@ -67,7 +64,6 @@ class _HomeScreenState extends State<HomeScreen> {
     final results = await Future.wait<List<dynamic>>([
       _safe(api.campaigns(), failures),
       _safe(api.newArrivals(), failures),
-      _safe(api.onSaleProducts(), failures),
       _safe(api.topRatedProducts(), failures),
       _safe(api.departments(), failures),
     ]);
@@ -76,10 +72,8 @@ class _HomeScreenState extends State<HomeScreen> {
       _campaigns = results[0].cast<Campaign>();
       _newArrivals = results[1].cast<ProductListItem>()
         ..sort((a, b) => _productFreshness(b).compareTo(_productFreshness(a)));
-      _onSale = results[2].cast<ProductListItem>()
-        ..sort((a, b) => _productFreshness(b).compareTo(_productFreshness(a)));
-      _topRated = results[3].cast<ProductListItem>();
-      _departments = results[4].cast<Department>()
+      _topRated = results[2].cast<ProductListItem>();
+      _departments = results[3].cast<Department>()
         ..sort((a, b) => _homeDepartmentOrder(a).compareTo(_homeDepartmentOrder(b)));
       _failed = failures.length >= 5;
       _loading = false;
