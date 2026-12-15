@@ -7,6 +7,7 @@ import '../models/models.dart';
 import '../services/api_service.dart';
 import '../services/cart_provider.dart';
 import '../theme/app_theme.dart';
+import '../theme/stitch_assets.dart';
 import '../widgets/color_swatch.dart';
 import '../widgets/common.dart';
 import '../widgets/product_card.dart';
@@ -167,7 +168,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   }
 
   List<ProductImage> _galleryFor(ProductDetail p) {
-    if (p.gallery.isEmpty) return _stitchProductGallery;
+    if (p.gallery.isEmpty) {
+      if (p.name.toLowerCase().contains('coat')) return _stitchProductGallery;
+      return [ProductImage(url: StitchAssets.productPlaceholder(p.name), alt: p.name, view: 'front')];
+    }
     if (_color.isEmpty) return p.gallery;
     final matching = p.gallery.where((g) => g.color.isEmpty || g.color == _color).toList();
     return matching.isEmpty ? p.gallery : matching;
