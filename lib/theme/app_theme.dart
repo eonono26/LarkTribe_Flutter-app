@@ -4,32 +4,31 @@ import 'package:google_fonts/google_fonts.dart';
 
 /// LarkTribe mobile design system — "Obsidian Atelier".
 ///
-/// Editorial minimalism: porcelain canvas, deep obsidian ink, champagne-gold
-/// accents used sparingly, hairline rules instead of shadows, Bodoni Moda
-/// display serif over Inter micro-copy. Radii follow the Stitch mockups
-/// (4 / 8 / 12 px, pills only for chips and status badges).
+/// Stitch design system: pure white canvas, obsidian typography, warm stone
+/// neutrals, Playfair editorial headlines and Red Hat Text for interface copy.
+/// Hairline dividers and architectural 0–2px corners follow the supplied screens.
 class AppColors {
   // Core
   static const ink = Color(0xFF111111);
   static const inkHover = Color(0xFF27272A);
   static const inkSoft = Color(0xFF444748);
-  static const paper = Color(0xFFF9F9F9); // page canvas (surface)
+  static const paper = Color(0xFFFFFFFF); // pure white page canvas
   static const white = Color(0xFFFFFFFF); // card canvas
-  static const subtext = Color(0xFF71717A); // warm slate
+  static const subtext = Color(0xFF747878); // muted editorial metadata
   static const outline = Color(0xFF747878);
 
   // Surfaces / rules
-  static const surfaceLow = Color(0xFFF3F3F3); // inputs, quiet panels
+  static const surfaceLow = Color(0xFFFAF9F7); // quiet surfaces
   static const surface = Color(0xFFEEEEEE); // tab tracks, disabled buttons
-  static const surfaceHigh = Color(0xFFE8E8E8);
-  static const line = Color(0xFFE4E4E7);
-  static const hairline = Color(0xFFF4F4F5);
+  static const surfaceHigh = Color(0xFFEFECE8);
+  static const line = Color(0xFFDCD9D5);
+  static const hairline = Color(0xFFDCD9D5);
 
   // Champagne gold family
-  static const gold = Color(0xFFC5A880);
-  static const goldDeep = Color(0xFF725B38); // eyebrow text on light
-  static const goldTint = Color(0xFFFBEBD3); // peach pill / notice fill
-  static const goldOnDark = Color(0xFFFEDEB2);
+  static const gold = Color(0xFF747878);
+  static const goldDeep = Color(0xFF444748); // secondary interface text
+  static const goldTint = Color(0xFFF5F3F0); // neutral emphasis surface
+  static const goldOnDark = Color(0xFFFFFFFF);
 
   // Status
   static const error = Color(0xFFBA1A1A);
@@ -90,10 +89,10 @@ class AppSpacing {
 
 class AppRadii {
   static const none = 0.0;
-  static const xs = 4.0; // inputs, small buttons (Tailwind `rounded`)
-  static const sm = 8.0; // tab tracks, chips-in-panels (`rounded-lg`)
-  static const md = 12.0; // panels (`rounded-xl`)
-  static const lg = 12.0;
+  static const xs = 2.0; // Stitch architectural corner
+  static const sm = 4.0; // subtle control corner
+  static const md = 8.0; // larger overlay surface
+  static const lg = 8.0;
   static const pill = 999.0;
 }
 
@@ -115,7 +114,7 @@ class AppText {
   /// Currency / numerals: Inter Medium with tabular figures.
   static TextStyle price(double size,
       {Color color = AppColors.ink, FontWeight weight = FontWeight.w500}) {
-    return GoogleFonts.inter(
+    return GoogleFonts.redHatText(
       fontSize: size,
       fontWeight: weight,
       color: color,
@@ -129,7 +128,7 @@ class AppText {
 /// headlines (never forced to all-caps by default), Inter for everything
 /// functional. Micro-labels are always uppercase + tracked at the call site.
 class AppType {
-  static TextStyle display(Color c) => GoogleFonts.bodoniModa(
+  static TextStyle display(Color c) => GoogleFonts.playfairDisplay(
       fontSize: 40, fontWeight: FontWeight.w400, height: 1.2, letterSpacing: -0.8, color: c);
   static TextStyle headlineLg(Color c) => GoogleFonts.bodoniModa(
       fontSize: 32, fontWeight: FontWeight.w400, height: 1.19, letterSpacing: -0.32, color: c);
@@ -164,7 +163,7 @@ class AppType {
 }
 
 ThemeData buildAppTheme() {
-  final bodyTheme = GoogleFonts.interTextTheme();
+  final bodyTheme = GoogleFonts.redHatTextTextTheme();
 
   OutlineInputBorder border(Color color, {double width = 1}) => OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadii.xs),
