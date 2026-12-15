@@ -5,9 +5,9 @@ import '../services/recent_searches.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/product_card.dart';
-import 'brands_screen.dart';
 import 'product_list_screen.dart';
 import 'search_screen.dart';
+import 'cart_screen.dart';
 import 'cart_screen.dart';
 
 String _departmentLabel(Department d) {
