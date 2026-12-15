@@ -18,6 +18,12 @@ import 'info/returns_screen.dart';
 import 'try_on_screen.dart';
 import '../widgets/size_advisor_sheet.dart';
 
+const List<ProductImage> _stitchProductGallery = [
+  ProductImage(url: 'https://lh3.googleusercontent.com/aida/ALJJyrAvdsF5DFOC-H4KBxDT1SL2CIHSoj8TsKv2rzycf43Q25EQOg6F633_llyaL9r0sDemo2Za', alt: 'Camel Double-Faced Wool Coat front view', view: 'front'),
+  ProductImage(url: 'https://lh3.googleusercontent.com/aida/ALJJyrClFeNkHxYQuU8U_M_g7mF5LsZY_D28CMiTA1eYirWIldmNSAxwXwTW0rR6xvAvCbGHAmLA', alt: 'Camel Double-Faced Wool Coat back view', view: 'back'),
+  ProductImage(url: 'https://lh3.googleusercontent.com/aida/ALJJyrCRVYqlSl1mC_MHi-Ol9beqsinXI2I72TZZBteLF35AtEOMsU0hPNRiIWJFS2rCirqPAzrT', alt: 'Camel Double-Faced Wool Coat side view', view: 'side'),
+  ProductImage(url: 'https://lh3.googleusercontent.com/aida/ALJJyrAQvAPuy5NYyP0E3FbVLGEDaaKMpTCN2dUnd3OMC1RJPldDMQC6Aaz-WTuvXZOPYrvM5Z26', alt: 'Camel Double-Faced Wool Coat lapel and button detail', view: 'detail'),
+];
 /// Garment details (Stitch screen 03).
 class ProductDetailScreen extends StatefulWidget {
   final String slug;
@@ -161,6 +167,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   }
 
   List<ProductImage> _galleryFor(ProductDetail p) {
+    if (p.gallery.isEmpty) return _stitchProductGallery;
     if (_color.isEmpty) return p.gallery;
     final matching = p.gallery.where((g) => g.color.isEmpty || g.color == _color).toList();
     return matching.isEmpty ? p.gallery : matching;
