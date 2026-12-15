@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/models.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
+import '../theme/stitch_assets.dart';
 import '../widgets/common.dart';
 import '../widgets/product_card.dart';
 import 'product_list_screen.dart';
