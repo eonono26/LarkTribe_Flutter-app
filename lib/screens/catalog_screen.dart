@@ -222,13 +222,98 @@ class _CatalogScreenState extends State<CatalogScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final topCategories = ([..._categories]..sort((a, b) => b.productCount.compareTo(a.productCount)))
-        .where((c) => c.productCount > 0)
-        .take(8)
-        .toList();
+    const featured = 'https://lh3.googleusercontent.com/aida/ALJJyrBMXQgxEvCsccGBl3pep_HfqW7e46SHrf8fQZ35rEvdPFTzNdgt-Lv92EYVtMlPu9_1h-gsxV55786jGYPV5BKzjtHIyDbXXgdWDyHSCzURlnj0hT1CjNFuuB4iCadIQdBzWcOS0BDwYb3uci1HtszNLlB-AowUmEJYU3nVnxxW4T55HOxkMMHUh9naQOjlt3hI63ycIsQHyQ3dO25mwzGPkEMDwo3Hha--WghlvoHg4jBJtIc-lofendalrdtqOHLnHvz0';
+    const arrivals = 'https://lh3.googleusercontent.com/aida/ALJJyrAYn5btn287qMkXMIpl6OipSlwtnAL7RCAUkGtGMrd_UyOFOPZ88LUkopXS9G8rWvPkd7WikRzAUuMArVCVlLuT0jp_WB0DWWbRAXjXLkCGqbfGFtawoyUzhRXFUX5ddGV22Kd45PBFE19Glj70o7YCKr3Yw7AYzbdqb586PubcOeV1rRArZ2iM62m-T3UBRXmtGd972nmW9RJsjb8ZcjpJtuKEZn1uwwPk5sJ9v51XC6vNMwX889saobMl2p8';
+    const clothing = 'https://lh3.googleusercontent.com/aida/ALJJyrBtAb1m8qtyGzFcD0XkovCsGYtwpbRD4xrI1yqKFGqPQcG-emjlwlausqBlrebx7PyhjPoesbuV1hn7DEr-odwaHvO0uOe1iYespQ_VkQ2Wy-tO40DGbAbuTXi0SHhxe3IY-M-mfmNclVIGfszZBZTvbBJPTrtBjtFVfeP3kGbhSSYRS4GkcMtOVcHc7LAy69m1kYNBAPLzdG4KO5VemVDrsAEnSkrjTzHOwS49E9Vgcgb8xO59dAu27Q';
+    const shoes = 'https://lh3.googleusercontent.com/aida/ALJJyrDKxhzDYBoMU0EMYU_28JTmtAkJpFngv-zD8ELulRCKAYoTHrW-Y45LUZklfbfdoBSRdCAA';
+    const bags = 'https://lh3.googleusercontent.com/aida/ALJJyrDAgWJKVJ0hQ-oJRKYbyMcERnh2G277Cgr6VnTBO217s15ApUtNxu6mvkyio27abDMjFq_rGKe6rz_hcmkKV3GtL6ZRTyYrxnvjJyNVsSdIsTudhxda7C-V5oyP8d8RkU5OqdC6IjAoga32GdSuluws553J3XUk48fnkiXR3M51VONs3oonY72oQp5_BFP6Hnk-aWn2qb5a_J_keUsJcC6rposc3ivP_cqFWRnNgfWMpgPkXsWojFg6ugg';
+    const accessories = 'https://lh3.googleusercontent.com/aida/ALJJyrBEyoiAzuzqGKTV9dbgrSoWP86u6xpfcU4kmlExJSu52WbsrG74q2Bjj8TNWiySbgMCYjDCIhRVHo9ts69HnJrdORo86ZQp3BXOMuMALdDttNV250u49aW8CH-8xHx7RqJCixfEbnbYC51AB8eoP9bg0j-A31AurAqjOAmN40tW7BL8l4-wWvnZAujQWh511iy8bYeb9durOeZBxefBfhEU8mNuhJizfe15qncS4XjbwFI734HqSoc2';
+    const mensOuterwear = 'https://lh3.googleusercontent.com/aida/ALJJyrArjZzxugzhPi-FEEK5mwi37li7xaf6VaTyoAqRGAgNXC4V9ygIAbMBegVNPDnqpBR418wB';
+    const mensShirts = 'https://lh3.googleusercontent.com/aida/ALJJyrApe4v-FTtvxp_KLEPxSQf8_A1hl_I8SVd_HmoqhcypLIwSkkWR2DCgyo1C2LPSQ1T69siF';
+    const campaign = 'https://lh3.googleusercontent.com/aida/ALJJyrDOxdZyX790fzTiIjXdDUnVrgAmI_cqzsxAHlBEp0n0oEzMOlrfHpW1xHzw6A-FtwAdNyZvjf0DNlq2nTRVDUkf_EbUwamQofHVpWWRwyMuivDrpprAstJdmoIeeqVxYV_QMfhvBQP-ocx24wVYGCVj7Hn6ATCqq9OSDT1WM5GBU_dneGad93rPVkEfbZ3H17s6vkM4uUuQ2TOlijYvbL17SNouE_zO0nNfAjeT1-45Ce299RIavUHUnafyf6FNE8GQVQM';
+    const essentials = 'https://lh3.googleusercontent.com/aida/ALJJyrDEmHS3KWf0bpgukY0kZUN2UR1_19-gYDCa6eJ8wZRKbNRH7daH6n-PGVRD0myXxjhkzfg4';
+
+    Category? categoryFor(String needle) {
+      for (final category in _categories) {
+        if ('${category.name} ${category.slug}'.toLowerCase().contains(needle)) return category;
+      }
+      return null;
+    }
+
+    void openCategory(String title, String needle, String fallbackSlug, {String? department}) {
+      final category = categoryFor(needle);
+      _go(ProductListScreen(
+        title: title,
+        categorySlug: category?.slug ?? fallbackSlug,
+        departmentSlug: department,
+      ));
+    }
+
+    final women = _departments.where((d) => d.slug.toLowerCase() == 'women').toList();
+    final womenImage = women.isNotEmpty && (women.first.primaryImageUrl?.isNotEmpty ?? false)
+        ? women.first.primaryImageUrl!
+        : featured;
+
+    Widget categoryTile(String title, String count, String image, VoidCallback onTap) {
+      return GestureDetector(
+        onTap: onTap,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          AspectRatio(
+            aspectRatio: 1.02,
+            child: Stack(fit: StackFit.expand, children: [
+              NetImage(image, fit: BoxFit.cover, fallbackUrl: image),
+              Positioned(
+                right: 8,
+                bottom: 8,
+                child: Container(
+                  width: 32,
+                  height: 32,
+                  color: Colors.white,
+                  child: const Icon(Icons.chevron_right, size: 19, color: AppColors.ink),
+                ),
+              ),
+            ]),
+          ),
+          const SizedBox(height: 8),
+          Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.bodyMd(AppColors.ink)),
+          const SizedBox(height: 2),
+          Text(count, style: AppType.bodySm(AppColors.subtext)),
+        ]),
+      );
+    }
+
+    Widget editTile(String eyebrow, String title, String subtitle, String image, VoidCallback onTap) {
+      return GestureDetector(
+        onTap: onTap,
+        child: AspectRatio(
+          aspectRatio: 1.35,
+          child: Stack(fit: StackFit.expand, children: [
+            NetImage(image, fit: BoxFit.cover, fallbackUrl: image),
+            const DecoratedBox(decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0x00000000), Color(0xB8000000)],
+              ),
+            )),
+            Positioned(
+              left: 14,
+              right: 14,
+              bottom: 14,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(eyebrow.toUpperCase(), style: AppType.labelBadge(Colors.white)),
+                const SizedBox(height: 5),
+                Text(title, style: AppType.headlineSm(Colors.white).copyWith(fontSize: 19)),
+                Text(subtitle, style: AppType.bodySm(Colors.white.withOpacity(.85))),
+              ]),
+            ),
+          ]),
+        ),
+      );
+    }
 
     return Scaffold(
-      backgroundColor: AppColors.paper,
+      backgroundColor: Colors.white,
       body: Column(children: [
         const AtelierTopBar(line: false),
         Expanded(
@@ -243,169 +328,115 @@ class _CatalogScreenState extends State<CatalogScreen> {
                       color: AppColors.ink,
                       onRefresh: _load,
                       child: ListView(
-                        padding: const EdgeInsets.only(bottom: 40),
+                        padding: const EdgeInsets.only(bottom: 28),
                         children: [
-                          // Search field
                           Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(AppRadii.xs),
-                              ),
-                              child: TextField(
-                                controller: _search,
-                                textInputAction: TextInputAction.search,
-                                onSubmitted: _runSearch,
-                                decoration: InputDecoration(
-                                  hintText: 'Search styles, brands, categories…',
-                                  filled: false,
-                                  border: InputBorder.none,
-                                  enabledBorder: InputBorder.none,
-                                  focusedBorder: InputBorder.none,
-                                  prefixIcon: const Icon(Icons.search, color: AppColors.inkSoft),
-                                  suffixIcon: IconButton(
-                                    icon: const Icon(Icons.arrow_forward, size: 20),
-                                    onPressed: () => _runSearch(_search.text),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            padding: const EdgeInsets.fromLTRB(16, 18, 16, 12),
                             child: Row(children: [
-                              _quickTile(Icons.local_offer_outlined, 'Sale edit', 'Reduced pieces',
-                                  () => _go(const ProductListScreen(
-                                      title: 'The Sale Edit',
-                                      eyebrow: 'Limited time',
-                                      ordering: '-discount_percentage',
-                                      onSale: true))),
-                              const SizedBox(width: 12),
-                              _quickTile(Icons.auto_awesome_outlined, 'New arrivals', 'Just landed',
-                                  () => _go(const ProductListScreen(
-                                      title: 'New Arrivals', eyebrow: 'Just landed', ordering: '-created_at'))),
+                              Expanded(child: Text('Shop', style: AppType.headlineLgMobile(AppColors.ink).copyWith(fontSize: 30))),
+                              IconButton(onPressed: () => shellTab.value = 4, icon: const Icon(Icons.shopping_bag_outlined)),
+                              IconButton(onPressed: () => _go(const SearchScreen()), icon: const Icon(Icons.search)),
                             ]),
                           ),
-                          if (topCategories.isNotEmpty) ...[
-                            const SizedBox(height: 30),
-                            _caps('Trending inquiries',
-                                trailing: Text('Popular categories', style: AppType.bodySm(AppColors.subtext))),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 16),
-                              child: Wrap(spacing: 8, runSpacing: 8, children: [
-                                for (final c in topCategories)
-                                  _chip(c.name,
-                                      () => _go(ProductListScreen(title: c.name, categorySlug: c.slug))),
-                              ]),
-                            ),
-                          ],
-                          if (_ageGroups.isNotEmpty) ...[
-                            const SizedBox(height: 30),
-                            _caps('Shop by age'),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 16),
-                              child: Wrap(spacing: 8, runSpacing: 8, children: [
-                                for (final g in _ageGroups)
-                                  _chip(g.name,
-                                      () => _go(ProductListScreen(title: g.name, ageGroupSlug: g.slug))),
-                              ]),
-                            ),
-                          ],
-                          if (_departments.isNotEmpty) ...[
-                            const SizedBox(height: 34),
-                            _caps('Shop by department',
-                                trailing: Text('${_departments.length} DEPARTMENTS',
-                                    style: AppType.labelBadge(AppColors.goldDeep))),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 16),
-                              child: Column(children: [
-                                _volumeTile(0, _departments.first, aspect: 1.5, large: true),
-                                if (_departments.length > 1) const SizedBox(height: 12),
-                                if (_departments.length > 1)
-                                  GridView.count(
-                                    shrinkWrap: true,
-                                    physics: const NeverScrollableScrollPhysics(),
-                                    crossAxisCount: 2,
-                                    mainAxisSpacing: 12,
-                                    crossAxisSpacing: 12,
-                                    childAspectRatio: .76,
-                                    padding: EdgeInsets.zero,
-                                    children: [
-                                      for (var i = 1; i < _departments.length; i++)
-                                        _volumeTile(i, _departments[i], aspect: .76),
-                                    ],
-                                  ),
-                              ]),
-                            ),
-                          ],
-                          const SizedBox(height: 30),
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: Container(
-                              padding: const EdgeInsets.all(22),
-                              color: const Color(0xFF1E1E1E),
-                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                const Eyebrow("Curator's focus", color: AppColors.goldOnDark, dot: true),
-                                const SizedBox(height: 12),
-                                Text('Discover the Makers',
-                                    style: AppType.headlineLgMobile(Colors.white).copyWith(fontSize: 26)),
-                                const SizedBox(height: 8),
-                                Text('Browse every brand on LarkTribe, from small studios to established labels.',
-                                    style: AppType.bodyMd(Colors.white.withOpacity(.68))),
-                                const SizedBox(height: 18),
-                                InkWell(
-                                  onTap: () => _go(const BrandsScreen()),
-                                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                                    Text('ENTER BRAND INDEX',
-                                        style: AppType.labelCaps(AppColors.goldOnDark)),
-                                    const SizedBox(width: 8),
-                                    const Icon(Icons.arrow_forward, size: 16, color: AppColors.goldOnDark),
-                                  ]),
-                                ),
-                              ]),
+                            child: TextField(
+                              controller: _search,
+                              textInputAction: TextInputAction.search,
+                              onSubmitted: _runSearch,
+                              decoration: InputDecoration(
+                                hintText: 'Search coats, dresses, trousers...',
+                                prefixIcon: const Icon(Icons.search, size: 19),
+                                filled: true,
+                                fillColor: AppColors.surfaceLow,
+                                border: const OutlineInputBorder(borderRadius: BorderRadius.zero, borderSide: BorderSide(color: AppColors.hairline)),
+                                enabledBorder: const OutlineInputBorder(borderRadius: BorderRadius.zero, borderSide: BorderSide(color: AppColors.hairline)),
+                                focusedBorder: const OutlineInputBorder(borderRadius: BorderRadius.zero, borderSide: BorderSide(color: AppColors.ink)),
+                                contentPadding: const EdgeInsets.symmetric(vertical: 13),
+                              ),
                             ),
                           ),
-                          if (_recent.isNotEmpty) ...[
-                            const SizedBox(height: 34),
-                            _caps('Recent inquiries',
-                                trailing: GestureDetector(
-                                  onTap: () async {
-                                    await RecentSearches.clear();
-                                    if (mounted) setState(() => _recent = []);
-                                  },
-                                  child: Text('Clear', style: AppType.bodySm(AppColors.subtext)
-                                      .copyWith(decoration: TextDecoration.underline)),
-                                )),
-                            for (final q in _recent)
-                              Padding(
-                                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                                child: Material(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(AppRadii.xs),
-                                  child: InkWell(
-                                    borderRadius: BorderRadius.circular(AppRadii.xs),
-                                    onTap: () => _runSearch(q),
-                                    child: Padding(
-                                      padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
-                                      child: Row(children: [
-                                        const Icon(Icons.history, size: 18, color: AppColors.subtext),
-                                        const SizedBox(width: 12),
-                                        Expanded(child: Text(q, style: AppType.bodyMd(AppColors.ink))),
-                                        IconButton(
-                                          visualDensity: VisualDensity.compact,
-                                          icon: const Icon(Icons.close, size: 18, color: AppColors.subtext),
-                                          onPressed: () async {
-                                            final r = await RecentSearches.remove(q);
-                                            if (mounted) setState(() => _recent = r);
-                                          },
-                                        ),
-                                      ]),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 16, 16, 22),
+                            child: Row(children: [
+                              for (final item in [
+                                ('Women', () => _go(ProductListScreen(title: "Women's Clothing", departmentSlug: 'women'))),
+                                ('Men', () => _go(ProductListScreen(title: "Men's Clothing", departmentSlug: 'men'))),
+                                ('Edits', () => _go(const ProductListScreen(title: 'Featured Edits', eyebrow: 'Curated collections'))),
+                              ])
+                                Expanded(child: Padding(
+                                  padding: const EdgeInsets.only(right: 8),
+                                  child: OutlinedButton(
+                                    onPressed: item.$2,
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: AppColors.ink,
+                                      side: const BorderSide(color: AppColors.hairline),
+                                      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                                     ),
+                                    child: Text(item.$1.toUpperCase(), style: AppType.labelBadge(AppColors.ink)),
                                   ),
-                                ),
+                                )),
+                            ]),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 22),
+                            child: GestureDetector(
+                              onTap: () => _go(ProductListScreen(title: "Women's New Arrivals", departmentSlug: 'women', ordering: '-created_at')),
+                              child: AspectRatio(
+                                aspectRatio: 1.32,
+                                child: Stack(fit: StackFit.expand, children: [
+                                  NetImage(womenImage, fit: BoxFit.cover, fallbackUrl: featured),
+                                  const DecoratedBox(decoration: BoxDecoration(
+                                    gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00000000), Color(0xB9000000)]),
+                                  )),
+                                  Positioned(
+                                    left: 16,
+                                    right: 16,
+                                    bottom: 16,
+                                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                      Text('NEW SEASON', style: AppType.labelBadge(Colors.white)),
+                                      const SizedBox(height: 5),
+                                      Text("Women's New Arrivals", style: AppType.headlineLgMobile(Colors.white).copyWith(fontSize: 25)),
+                                    ]),
+                                  ),
+                                ]),
                               ),
-                          ],
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              _caps('Shop Categories'),
+                              GridView.count(
+                                crossAxisCount: 2,
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                crossAxisSpacing: 12,
+                                mainAxisSpacing: 18,
+                                childAspectRatio: .78,
+                                padding: EdgeInsets.zero,
+                                children: [
+                                  categoryTile('New Arrivals', 'New season', arrivals, () => _go(const ProductListScreen(title: 'New Arrivals', ordering: '-created_at'))),
+                                  categoryTile('Clothing & Outerwear', '', clothing, () => openCategory('Clothing & Outerwear', 'clothing', 'clothing')),
+                                  categoryTile('Shoes', '', shoes, () => openCategory('Shoes', 'shoe', 'shoes')),
+                                  categoryTile('Bags', '', bags, () => openCategory('Bags', 'bag', 'bags')),
+                                  categoryTile('Accessories', '', accessories, () => openCategory('Accessories', 'accessor', 'accessories')),
+                                  categoryTile('Seasonal Sale', 'Selected pieces', mensOuterwear, () => _go(const ProductListScreen(title: 'Seasonal Sale', onSale: true))),
+                                  categoryTile('Jackets & Tailoring', '', mensOuterwear, () => openCategory('Jackets & Tailoring', 'jacket', 'outerwear')),
+                                  categoryTile('Shirts & Knitwear', '', mensShirts, () => openCategory('Shirts & Knitwear', 'shirt', 'shirts')),
+                                  categoryTile('Footwear', '', shoes, () => openCategory('Footwear', 'footwear', 'footwear', department: 'men')),
+                                ],
+                              ),
+                            ]),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 28, 16, 0),
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              editTile('Limited Studio Pieces', 'RUNWAY Capsule', 'Explore the runway edit', campaign, () => _go(const ProductListScreen(title: 'RUNWAY Capsule', eyebrow: 'Limited Studio Pieces'))),
+                              const SizedBox(height: 12),
+                              editTile('Trending Now', 'Most saved this week', 'Explore trending pieces', essentials, () => _go(const ProductListScreen(title: 'Trending Now', ordering: '-rating_avg'))),
+                            ]),
+                          ),
                         ],
                       ),
                     ),
@@ -413,4 +444,4 @@ class _CatalogScreenState extends State<CatalogScreen> {
       ]),
     );
   }
-}
+}}
