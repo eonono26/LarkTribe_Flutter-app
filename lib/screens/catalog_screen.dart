@@ -8,6 +8,7 @@ import '../widgets/product_card.dart';
 import 'brands_screen.dart';
 import 'product_list_screen.dart';
 import 'search_screen.dart';
+import 'cart_screen.dart';
 
 String _departmentLabel(Department d) {
   final value = '${d.slug} ${d.name}'.toLowerCase();
@@ -225,11 +226,11 @@ class _CatalogScreenState extends State<CatalogScreen> {
     const featured = 'https://lh3.googleusercontent.com/aida/ALJJyrBMXQgxEvCsccGBl3pep_HfqW7e46SHrf8fQZ35rEvdPFTzNdgt-Lv92EYVtMlPu9_1h-gsxV55786jGYPV5BKzjtHIyDbXXgdWDyHSCzURlnj0hT1CjNFuuB4iCadIQdBzWcOS0BDwYb3uci1HtszNLlB-AowUmEJYU3nVnxxW4T55HOxkMMHUh9naQOjlt3hI63ycIsQHyQ3dO25mwzGPkEMDwo3Hha--WghlvoHg4jBJtIc-lofendalrdtqOHLnHvz0';
     const arrivals = 'https://lh3.googleusercontent.com/aida/ALJJyrAYn5btn287qMkXMIpl6OipSlwtnAL7RCAUkGtGMrd_UyOFOPZ88LUkopXS9G8rWvPkd7WikRzAUuMArVCVlLuT0jp_WB0DWWbRAXjXLkCGqbfGFtawoyUzhRXFUX5ddGV22Kd45PBFE19Glj70o7YCKr3Yw7AYzbdqb586PubcOeV1rRArZ2iM62m-T3UBRXmtGd972nmW9RJsjb8ZcjpJtuKEZn1uwwPk5sJ9v51XC6vNMwX889saobMl2p8';
     const clothing = 'https://lh3.googleusercontent.com/aida/ALJJyrBtAb1m8qtyGzFcD0XkovCsGYtwpbRD4xrI1yqKFGqPQcG-emjlwlausqBlrebx7PyhjPoesbuV1hn7DEr-odwaHvO0uOe1iYespQ_VkQ2Wy-tO40DGbAbuTXi0SHhxe3IY-M-mfmNclVIGfszZBZTvbBJPTrtBjtFVfeP3kGbhSSYRS4GkcMtOVcHc7LAy69m1kYNBAPLzdG4KO5VemVDrsAEnSkrjTzHOwS49E9Vgcgb8xO59dAu27Q';
-    const shoes = 'https://lh3.googleusercontent.com/aida/ALJJyrDKxhzDYBoMU0EMYU_28JTmtAkJpFngv-zD8ELulRCKAYoTHrW-Y45LUZklfbfdoBSRdCAA';
+    const shoes = 'https://lh3.googleusercontent.com/aida/ALJJyrDKxhzDYBoMU0EMYU_28JTmtAkJpFngv-zD8ELulRCKAYoTHrW-Y45LUZklfbfdoBSRdCAA-Z_G1vhWBcb5Lxm4pQVt5mkMRCrIo5vXbOAXCtLHpu5-dqPAn9Qlnl01DB8Va0gU-CQHkVGD6goESytujSBXfz-8Wx5DMkrTDj_3llCUXga9jiD2InilCyUn3drf3ltN-wSzWP_busKi3ydilqMPaL0X2TwPq2gQEk7rcPsUroxg2kSfy4AmNfA';
     const bags = 'https://lh3.googleusercontent.com/aida/ALJJyrDAgWJKVJ0hQ-oJRKYbyMcERnh2G277Cgr6VnTBO217s15ApUtNxu6mvkyio27abDMjFq_rGKe6rz_hcmkKV3GtL6ZRTyYrxnvjJyNVsSdIsTudhxda7C-V5oyP8d8RkU5OqdC6IjAoga32GdSuluws553J3XUk48fnkiXR3M51VONs3oonY72oQp5_BFP6Hnk-aWn2qb5a_J_keUsJcC6rposc3ivP_cqFWRnNgfWMpgPkXsWojFg6ugg';
     const accessories = 'https://lh3.googleusercontent.com/aida/ALJJyrBEyoiAzuzqGKTV9dbgrSoWP86u6xpfcU4kmlExJSu52WbsrG74q2Bjj8TNWiySbgMCYjDCIhRVHo9ts69HnJrdORo86ZQp3BXOMuMALdDttNV250u49aW8CH-8xHx7RqJCixfEbnbYC51AB8eoP9bg0j-A31AurAqjOAmN40tW7BL8l4-wWvnZAujQWh511iy8bYeb9durOeZBxefBfhEU8mNuhJizfe15qncS4XjbwFI734HqSoc2';
-    const mensOuterwear = 'https://lh3.googleusercontent.com/aida/ALJJyrArjZzxugzhPi-FEEK5mwi37li7xaf6VaTyoAqRGAgNXC4V9ygIAbMBegVNPDnqpBR418wB';
-    const mensShirts = 'https://lh3.googleusercontent.com/aida/ALJJyrApe4v-FTtvxp_KLEPxSQf8_A1hl_I8SVd_HmoqhcypLIwSkkWR2DCgyo1C2LPSQ1T69siF';
+    const mensOuterwear = 'https://lh3.googleusercontent.com/aida/ALJJyrArjZzxugzhPi-FEEK5mwi37li7xaf6VaTyoAqRGAgNXC4V9ygIAbMBegVNPDnqpBR418wBcFF5Rv7_3YLRDHBb8SNesr9qXZ24yJEtzduPpZCmYTe076oqgxJwaJZtY1wP5DoZho73uGsjQ6dLDV-6n38LU0d_yVJNvZBSiSDT4Ebnti8KH17MzJzTcuGEtSA0UGayxbjpPiLTUbm10UDSglvequTRb3SrROQ0P6XwN9BEIZONMhmIsQ';
+    const mensShirts = 'https://lh3.googleusercontent.com/aida/ALJJyrApe4v-FTtvxp_KLEPxSQf8_A1hl_I8SVd_HmoqhcypLIwSkkWR2DCgyo1C2LPSQ1T69siF768rVTkhP6bRmJnnhup4GMzNITF8gAvVfUf4EpoEwYNU9XlcpWvdyq1RrE9hqJnN4Vp4juqNtgGcOydCl0hSbmUVKGQOMv74oiSLlNivws6QNXWYOP8DWMMkL92rMmdF440xAF80wFoqOU3wSEl2sI8PGdDcoxsPaKy8l3yht0xr1JPC3cHo_dVo';
     const campaign = 'https://lh3.googleusercontent.com/aida/ALJJyrDOxdZyX790fzTiIjXdDUnVrgAmI_cqzsxAHlBEp0n0oEzMOlrfHpW1xHzw6A-FtwAdNyZvjf0DNlq2nTRVDUkf_EbUwamQofHVpWWRwyMuivDrpprAstJdmoIeeqVxYV_QMfhvBQP-ocx24wVYGCVj7Hn6ATCqq9OSDT1WM5GBU_dneGad93rPVkEfbZ3H17s6vkM4uUuQ2TOlijYvbL17SNouE_zO0nNfAjeT1-45Ce299RIavUHUnafyf6FNE8GQVQM';
     const essentials = 'https://lh3.googleusercontent.com/aida/ALJJyrDEmHS3KWf0bpgukY0kZUN2UR1_19-gYDCa6eJ8wZRKbNRH7daH6n-PGVRD0myXxjhkzfg4';
 
@@ -334,7 +335,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                             padding: const EdgeInsets.fromLTRB(16, 18, 16, 12),
                             child: Row(children: [
                               Expanded(child: Text('Shop', style: AppType.headlineLgMobile(AppColors.ink).copyWith(fontSize: 30))),
-                              IconButton(onPressed: () => shellTab.value = 4, icon: const Icon(Icons.shopping_bag_outlined)),
+                              IconButton(onPressed: () => _go(const CartScreen()), icon: const Icon(Icons.shopping_bag_outlined)),
                               IconButton(onPressed: () => _go(const SearchScreen()), icon: const Icon(Icons.search)),
                             ]),
                           ),
