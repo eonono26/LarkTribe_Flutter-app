@@ -6,6 +6,8 @@ class StitchAssets {
   static const productCoat = 'https://lh3.googleusercontent.com/aida/ALJJyrAvdsF5DFOC-H4KBxDT1SL2CIHSoj8TsKv2rzycf43Q25EQOg6F633_llyaL9r0sDemo2ZaTNw-LwjJAwOf2qN4BQm1oCTBPNPU_oUXkHJYFc8e-scyGBCklvj9DDpFZiwR6ZqmcZ9D2i8e-YzO4d00t0T7reS0XyIdx0nDhvRFLAzNvQjG_NJDc27sLeE7x95qqo7hYP2DHpguOozwHVg-meUoqacz4ZnOFynBk9KkYvYjfX8QlDP3';
   static const productDress = 'https://lh3.googleusercontent.com/aida/ALJJyrAs0L3_45K2hZF-xUpMO3leXS6b97s0SwGm4nBXskrct6gW-wyKWOPvaQd2ZwtjBPHfL-q9ATnkc02kVxTaufaymrRxxLeeW';
   static const productBlazer = 'https://lh3.googleusercontent.com/aida/ALJJyrAYn5btn287qMkXMIpl6OipSlwtnAL7RCAUkGtGMrd_UyOFOPZ88LUkopXS9G8rWvPkd7WikRzAUuMArVCVlLuT0jp_WB0DWWbRAXjXLkCGqbfGFtawoyUzhRXFUX5ddGV22Kd45PBFE19Glj70o7YCKr3Yw7AYzbdqb586PubcOeV1rRArZ2iM62m-T3UBRXmtGd972nmW9RJsjb8ZcjpJtuKEZn1uwwPk5sJ9v51XC6vNMwX889saobMl2p8';
+  static const productSkirt = 'https://lh3.googleusercontent.com/aida/ALJJyrA4V2ta1AI6tu0AyNw_S2MWXgiTOSc5mn6aME1DBR3oB9qnRTa2VHq3SymvfOe3AUNTJljWgcQzDEJlm4I8pv6UtpXmZO18c';
+  static const productDenim = 'https://lh3.googleusercontent.com/aida/ALJJyrD6l7nBWnIGg3iBdjWIcBq-Nzr94mOGNJWWI2gPgX9poMznG_DwBeLdvjbXNwPkmrZdAfBeenGDX9IRcepsuI2CRdvxdCPeX';
   static const productTote = 'https://lh3.googleusercontent.com/aida/ALJJyrDAgWJKVJ0hQ-oJRKYbyMcERnh2G277Cgr6VnTBO217s15ApUtNxu6mvkyio27abDMjFq_rGKe6rz_hcmkKV3GtL6ZRTyYrxnvjJyNVsSdIsTudhxda7C-V5oyP8d8RkU5OqdC6IjAoga32GdSuluws553J3XUk48fnkiXR3M51VONs3oonY72oQp5_BFP6Hnk-aWn2qb5a_J_keUsJcC6rposc3ivP_cqFWRnNgfWMpgPkXsWojFg6ugg';
   static const productLoafers = 'https://lh3.googleusercontent.com/aida/ALJJyrDvUp6y_v6fjcZT6q9pkqA8LwPZhPKZf3w6tvHDxKnXpDN-mz5rXCHSWJUaqcNQdtR7FFMBVwjHXFLeFlSZObHsopGewEh3DdBBbAaSPWkv5kGHWMvd4Bq7IPVsssV6QaQoNAxl5_Q26K_zJxQP7gyfexRN-V2wuyPWb67HzvOPN8IMNJQZMVmexbyYrPZ55T8B0-sal1LZnwUCV9fDM2984hAVBCh0qIWqlfi0iUrICO3p26tkTL34QSy5dTk';
   static const productKnitwear = 'https://lh3.googleusercontent.com/aida/ALJJyrBt_RLiTeVv0C_VXfCW_-yWPL6VLbGEuMhMx_UD92pnA8OwLGJvOZ7aMzL17KzmIlRjcnGVKADEZS-oXH6tPuwryHe1LxG3VixmXl-B4JgW20KjcFdKX1fdxatuQkzKgYnA0SXnUqFIKZCM-kAS3QCbnaJCYCOlcC1MFzx7mlzV5KSRR-Pvdbk6rs0fJrVZDIbn9zi61fFMIphMbfIT4HMz-dosDFXLGnoVYoBBiSOXRD5v5caPsfzxhxlzkmw';
@@ -20,6 +22,9 @@ class StitchAssets {
     if (value.contains('bag') || value.contains('tote')) return productTote;
     if (value.contains('shoe') || value.contains('boot') || value.contains('loafer')) return productLoafers;
     if (value.contains('knit') || value.contains('cashmere') || value.contains('sweater')) return productKnitwear;
+    if (value.contains('skirt')) return productSkirt;
+    if (value.contains('jean') || value.contains('denim')) return productDenim;
+    if (value.contains('trouser') || value.contains('pant')) return productDenim;
     if (value.contains('trench')) return productTrench;
     if (value.contains('coat') || value.contains('outerwear')) return productCoat;
     if (value.contains('women')) return womenCampaign;
