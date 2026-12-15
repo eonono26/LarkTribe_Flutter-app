@@ -124,9 +124,9 @@ class AppText {
   }
 }
 
-/// Type scale from the Obsidian Atelier spec. Bodoni Moda for editorial
-/// headlines (never forced to all-caps by default), Inter for everything
-/// functional. Micro-labels are always uppercase + tracked at the call site.
+/// Type scale from the supplied Stitch design system. Playfair Display for
+/// editorial headlines and Red Hat Text for functional copy. Micro-labels
+/// remain tracked uppercase labels so the existing shared header stays intact.
 class AppType {
   static TextStyle display(Color c) => GoogleFonts.playfairDisplay(
       fontSize: 40, fontWeight: FontWeight.w400, height: 1.2, letterSpacing: -0.8, color: c);
