@@ -7,7 +7,6 @@ import '../theme/app_theme.dart';
 import '../services/api_service.dart';
 import '../services/cart_provider.dart';
 import '../screens/product_detail_screen.dart';
-import 'color_swatch.dart';
 import 'common.dart';
 import 'wishlist_button.dart';
 
@@ -50,7 +49,8 @@ class NetImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final u = mediaUrl((url == null || url.isEmpty) ? fallbackUrl : url);
+    final source = url;
+    final u = mediaUrl((source == null || source.isEmpty) ? fallbackUrl : source);
 
     if (u.isEmpty) {
       return const ImageFallback();
@@ -335,35 +335,6 @@ class _ProductMetaRow extends StatelessWidget {
 /// Compact colour-dot group.
 ///
 /// Keeps the dots from becoming wider than the card.
-class _ColorDots extends StatelessWidget {
-  final List<dynamic> colors;
-
-  const _ColorDots({
-    required this.colors,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final visibleColors = colors.take(3).toList();
-
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (var i = 0; i < visibleColors.length; i++)
-          Padding(
-            padding: EdgeInsets.only(
-              left: i == 0 ? 0 : 3,
-            ),
-            child: ColorDot(
-              visibleColors[i],
-              size: 10,
-            ),
-          ),
-      ],
-    );
-  }
-}
-
 /// Two-column product grid.
 ///
 /// Products are laid out in rows of two so the left and right cards share
