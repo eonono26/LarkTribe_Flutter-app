@@ -307,7 +307,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             itemBuilder: (_, i) => InteractiveViewer(
               minScale: 1,
               maxScale: 4,
-              child: Center(child: NetImage(gallery[i].url, fit: BoxFit.contain)),
+              child: Center(child: NetImage(gallery[i].url, fit: BoxFit.contain, fallbackUrl: _stitchProductGallery[i % _stitchProductGallery.length].url)),
             ),
           ),
           Positioned(
@@ -383,7 +383,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  NetImage(images[i].url),
+                  NetImage(images[i].url, fallbackUrl: _stitchProductGallery[i % _stitchProductGallery.length].url),
                   if (images[i].view == 'front' || images[i].view == 'back')
                     Positioned(
                       left: 14,
