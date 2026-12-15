@@ -232,7 +232,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
     const mensOuterwear = 'https://lh3.googleusercontent.com/aida/ALJJyrArjZzxugzhPi-FEEK5mwi37li7xaf6VaTyoAqRGAgNXC4V9ygIAbMBegVNPDnqpBR418wBcFF5Rv7_3YLRDHBb8SNesr9qXZ24yJEtzduPpZCmYTe076oqgxJwaJZtY1wP5DoZho73uGsjQ6dLDV-6n38LU0d_yVJNvZBSiSDT4Ebnti8KH17MzJzTcuGEtSA0UGayxbjpPiLTUbm10UDSglvequTRb3SrROQ0P6XwN9BEIZONMhmIsQ';
     const mensShirts = 'https://lh3.googleusercontent.com/aida/ALJJyrApe4v-FTtvxp_KLEPxSQf8_A1hl_I8SVd_HmoqhcypLIwSkkWR2DCgyo1C2LPSQ1T69siF768rVTkhP6bRmJnnhup4GMzNITF8gAvVfUf4EpoEwYNU9XlcpWvdyq1RrE9hqJnN4Vp4juqNtgGcOydCl0hSbmUVKGQOMv74oiSLlNivws6QNXWYOP8DWMMkL92rMmdF440xAF80wFoqOU3wSEl2sI8PGdDcoxsPaKy8l3yht0xr1JPC3cHo_dVo';
     const campaign = 'https://lh3.googleusercontent.com/aida/ALJJyrDOxdZyX790fzTiIjXdDUnVrgAmI_cqzsxAHlBEp0n0oEzMOlrfHpW1xHzw6A-FtwAdNyZvjf0DNlq2nTRVDUkf_EbUwamQofHVpWWRwyMuivDrpprAstJdmoIeeqVxYV_QMfhvBQP-ocx24wVYGCVj7Hn6ATCqq9OSDT1WM5GBU_dneGad93rPVkEfbZ3H17s6vkM4uUuQ2TOlijYvbL17SNouE_zO0nNfAjeT1-45Ce299RIavUHUnafyf6FNE8GQVQM';
-    const essentials = 'https://lh3.googleusercontent.com/aida/ALJJyrDEmHS3KWf0bpgukY0kZUN2UR1_19-gYDCa6eJ8wZRKbNRH7daH6n-PGVRD0myXxjhkzfg4';
+    const essentials = 'https://lh3.googleusercontent.com/aida/ALJJyrDEmHS3KWf0bpgukY0kZUN2UR1_19-gYDCa6eJ8wZRKbNRH7daH6n-PGVRD0myXxjhkzfg4NK9UlIDHRuF_r9gEt8rIrc_bvs3velBe5yDba5hglBo9ie1CfFPCuYlKWtUTimYfZtFWJaSZi0-VyQms39lgfgcjeGt1UUQVgI_NH5Ai5_Qdxf_NFXN5y2YK6LckI4_TRBLX2--8_wLbfQzBQuX0U7Ffcr8WEG9sqhhivmdNaW_4Yk4XyMIy9zA4Iw';
 
     Category? categoryFor(String needle) {
       for (final category in _categories) {
