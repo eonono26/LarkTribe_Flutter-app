@@ -31,6 +31,8 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - name: Set up Gradle dependency cache
+        uses: gradle/actions/setup-gradle@v4
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -47,3 +49,26 @@ jobs:
           else
             echo "No Flutter tests are currently defined."
           fi
+      - name: Build Android debug APK
+        shell: bash
+        run: |
+          set +e
+          for attempt in 1 2 3; do
+            log_file="$(mktemp)"
+            flutter build apk --debug --no-pub 2>&1 | tee "$log_file"
+            build_status=${PIPESTATUS[0]}
+            if [ "$build_status" -eq 0 ]; then
+              rm -f "$log_file"
+              exit 0
+            fi
+            if ! grep -Eq '429|Too Many Requests' "$log_file"; then
+              rm -f "$log_file"
+              exit "$build_status"
+            fi
+            rm -f "$log_file"
+            if [ "$attempt" -lt 3 ]; then
+              echo "Maven Central rate-limited this build; retrying after $((attempt * 30)) seconds."
+              sleep $((attempt * 30))
+            fi
+          done
+          exit 1

@@ -7,6 +7,7 @@ import '../models/models.dart';
 import '../services/api_service.dart';
 import '../services/cart_provider.dart';
 import '../theme/app_theme.dart';
+import '../theme/stitch_assets.dart';
 import '../widgets/color_swatch.dart';
 import '../widgets/common.dart';
 import '../widgets/product_card.dart';
@@ -18,6 +19,12 @@ import 'info/returns_screen.dart';
 import 'try_on_screen.dart';
 import '../widgets/size_advisor_sheet.dart';
 
+const List<ProductImage> _stitchProductGallery = [
+  ProductImage(url: 'https://lh3.googleusercontent.com/aida/ALJJyrAvdsF5DFOC-H4KBxDT1SL2CIHSoj8TsKv2rzycf43Q25EQOg6F633_llyaL9r0sDemo2ZaTNw-LwjJAwOf2qN4BQm1oCTBPNPU_oUXkHJYFc8e-scyGBCklvj9DDpFZiwR6ZqmcZ9D2i8e-YzO4d00t0T7reS0XyIdx0nDhvRFLAzNvQjG_NJDc27sLeE7x95qqo7hYP2DHpguOozwHVg-meUoqacz4ZnOFynBk9KkYvYjfX8QlDP3', alt: 'Camel Double-Faced Wool Coat front view', view: 'front'),
+  ProductImage(url: 'https://lh3.googleusercontent.com/aida/ALJJyrClFeNkHxYQuU8U_M_g7mF5LsZY_D28CMiTA1eYirWIldmNSAxwXwTW0rR6xvAvCbGHAmLAEUdkrclB_kJfCSREjDCODthaY2sYA3wFWxCdlgDBURQBfWtBj3PTe0wtZ1O210KnPp0M0Mf8TLSm0-loUetp-49qnor593nMMML57tXYASm7B676CtwIxJrDMX8OYiihB0FwQ-1yH00pVm7MkejskbEUxL0Ac4Dq7AodLog-6NaN', alt: 'Camel Double-Faced Wool Coat back view', view: 'back'),
+  ProductImage(url: 'https://lh3.googleusercontent.com/aida/ALJJyrCRVYqlSl1mC_MHi-Ol9beqsinXI2I72TZZBteLF35AtEOMsU0hPNRiIWJFS2rCirqPAzrT2QRyMPNprQFP3Tih6PTSfNuIJlprfepJX9a-sV18H_aiFA04V0E3EV3JbNQao9Rx0dvNsR6CSfXhimgAzQrGlt12SvR0pAgK4SvkcPjWU3jTlwY04gii2eOYAq4RRphvIM0c-JsPV3kGDOXieuYyLmcKdMosYf1zB8yx7HBx2orHqw', alt: 'Camel Double-Faced Wool Coat side view', view: 'side'),
+  ProductImage(url: 'https://lh3.googleusercontent.com/aida/ALJJyrAQvAPuy5NYyP0E3FbVLGEDaaKMpTCN2dUnd3OMC1RJPldDMQC6Aaz-WTuvXZOPYrvM5Z26hKxtbSW2KA-_Mb-fp2wOfeK-8MD7vyJFUgNdoMel0y4zps5jE5nwB2Ya4PzMj3ZcciskelS292e7b8HDxEndeLCP8yJXs-p6gdYto8QKzjHWkmHIgb7_S9xaHiltQfi5NM1cPflIjCvkyI6pXLberZhJvR8Vh4k6cn0HZA7s4ny9Swc-', alt: 'Camel Double-Faced Wool Coat lapel and button detail', view: 'detail'),
+];
 /// Garment details (Stitch screen 03).
 class ProductDetailScreen extends StatefulWidget {
   final String slug;
@@ -161,6 +168,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   }
 
   List<ProductImage> _galleryFor(ProductDetail p) {
+    if (p.gallery.isEmpty) {
+      if (p.name.toLowerCase().contains('coat')) return _stitchProductGallery;
+      return [ProductImage(url: StitchAssets.productPlaceholder(p.name), alt: p.name, view: 'front')];
+    }
     if (_color.isEmpty) return p.gallery;
     final matching = p.gallery.where((g) => g.color.isEmpty || g.color == _color).toList();
     return matching.isEmpty ? p.gallery : matching;
@@ -300,7 +311,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             itemBuilder: (_, i) => InteractiveViewer(
               minScale: 1,
               maxScale: 4,
-              child: Center(child: NetImage(gallery[i].url, fit: BoxFit.contain)),
+              child: Center(child: NetImage(gallery[i].url, fit: BoxFit.contain, fallbackUrl: _stitchProductGallery[i % _stitchProductGallery.length].url)),
             ),
           ),
           Positioned(
@@ -376,7 +387,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  NetImage(images[i].url),
+                  NetImage(images[i].url, fallbackUrl: _stitchProductGallery[i % _stitchProductGallery.length].url),
                   if (images[i].view == 'front' || images[i].view == 'back')
                     Positioned(
                       left: 14,
