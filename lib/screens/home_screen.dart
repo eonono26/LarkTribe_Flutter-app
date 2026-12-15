@@ -569,7 +569,7 @@ class _HomeScreenState extends State<HomeScreen> {
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: GridView.builder(
-          itemCount: products.length.clamp(0, placeholders.length),
+          itemCount: products.length < placeholders.length ? products.length : placeholders.length,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
