@@ -301,7 +301,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 sectionHeading('Just Landed', 'New Arrivals',
                                   action: 'Shop All',
                                   onAction: () => _openList('New Arrivals', ordering: '-created_at')),
-                                productGrid(_newArrivals.skip(2).take(4).toList(), [blazer, tote, loafers, runwayDress],
+                                productGrid(_newArrivals.skip(2).take(4).toList(), [blazer, StitchAssets.productDenim, tote, loafers],
                                   ['Structured Blazer', 'Sculpted Tote', 'Leather Loafers', 'Silk Midi Dress']),
                               ]),
                             ),
