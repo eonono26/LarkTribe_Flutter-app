@@ -5,6 +5,7 @@ import '../theme/app_theme.dart';
 import '../theme/stitch_assets.dart';
 import '../widgets/common.dart';
 import '../widgets/product_card.dart';
+import '../widgets/showcase.dart';
 import 'product_list_screen.dart';
 
 int _productFreshness(ProductListItem product) {
@@ -275,6 +276,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ),
                               ]),
                             ),
+
+                            // Interactive shopping, matching the website's home page.
+                            HomeShowcase(products: [..._newArrivals, ..._topRated]),
 
                             // RUNWAY — two shoppable product cards, on the white canvas.
                             Padding(
